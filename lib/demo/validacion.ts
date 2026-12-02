@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { sumarDias } from "@/lib/fechas";
 import type { DemoEstado } from "./modelo";
 
 const texto = z.string();
@@ -227,6 +228,7 @@ const datos = cambios
   });
 export const estadoDemo = z
   .object({
+    versionEscenario: z.literal(2),
     fecha,
     paso: z.number().int().nonnegative(),
     datos,
@@ -236,8 +238,12 @@ export const estadoDemo = z
       .array(
         z.object({ fecha, cambios, nuevosCorreos: z.array(texto), corridas }),
       )
+      .min(1)
       .max(31),
   })
   .refine(
-    (estado) => estado.paso <= estado.avances.length,
+    ({ paso, fecha, avances }) =>
+      avances.length > 0 &&
+      fecha ===
+        (paso ? avances[paso - 1]?.fecha : sumarDias(avances[0].fecha, -1)),
   ) satisfies z.ZodType<DemoEstado>;

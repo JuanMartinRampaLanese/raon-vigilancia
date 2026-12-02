@@ -19,7 +19,7 @@ El listado con `--sin-red` imprime las variantes. Sin esa opción, consulta úni
 
 1. Importá el repositorio como proyecto de Next.js en Vercel.
 2. En la configuración del proyecto, agregá `NEXT_PUBLIC_DEMO_MODE=true` en Production y Preview. La demo funciona con datos inventados y el motor incluido en el repositorio. [Variables de entorno en Vercel](https://vercel.com/docs/environment-variables)
-3. Desplegá el proyecto y verificá que **Ver la demo** abra el panel con tres clientes y cinco dominios. Probá avanzar un día y recargar la pantalla para comprobar que el navegador conserva el avance.
+3. Desplegá el proyecto y verificá que **Ver la demo** abra el panel con tres clientes y cinco dominios. En **Simular**, elegí «Repetir el mes desde el día 1», avanzá un día y recargá la pantalla para comprobar que el navegador conserva el avance.
 
 ## Sincronizar el motor
 

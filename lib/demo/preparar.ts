@@ -63,40 +63,31 @@ function calcularPaso(
 export async function prepararDemo(ahora: Date): Promise<DemoEstado> {
   const fecha = hoy(ahora);
   const corridas: DemoEstado["corridas"] = {};
+  const avances: PasoDemo[] = [];
   const { datos } = await simularDatos(escenario, clientes, base, {
     inicio: sumarDias(fecha, 1 - escenario.dias),
     omitirInforme: true,
     alDia(dia, antes, despues, correos, errores) {
-      Object.assign(
-        corridas,
-        calcularPaso(
-          dia,
-          antes,
-          despues,
-          correos.map(({ clave }) => clave),
-          errores.length,
-        ).corridas,
+      const paso = calcularPaso(
+        dia,
+        antes,
+        despues,
+        correos.map(({ clave }) => clave),
+        errores.length,
       );
+      avances.push(paso);
+      Object.assign(corridas, paso.corridas);
     },
   });
-  const avances: PasoDemo[] = [];
-  await simularDatos(escenario, clientes, base, {
-    inicio: sumarDias(fecha, 1),
-    semilla: datos,
-    omitirInforme: true,
-    alDia(dia, antes, despues, correos, errores) {
-      avances.push(
-        calcularPaso(
-          dia,
-          antes,
-          despues,
-          correos.map(({ clave }) => clave),
-          errores.length,
-        ),
-      );
-    },
-  });
-  return { fecha, paso: 0, datos, avances, resueltas: [], corridas };
+  return {
+    versionEscenario: 2,
+    fecha,
+    paso: avances.length,
+    datos,
+    avances,
+    resueltas: [],
+    corridas,
+  };
 }
 
 let delDia: { fecha: string; demo: Promise<DemoEstado> } | undefined;

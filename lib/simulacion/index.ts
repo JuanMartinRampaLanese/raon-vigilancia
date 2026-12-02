@@ -194,7 +194,6 @@ export async function simularDatos(
   datosBase: unknown,
   opciones: {
     inicio?: string;
-    semilla?: DatosAlmacen;
     omitirInforme?: boolean;
     alDia?: (
       fecha: string,
@@ -222,7 +221,7 @@ export async function simularDatos(
       cliente.altaEl = sumarDias(cliente.altaEl, diasDesplazados);
     });
   const base = datosCrudos.parse(trasladar(datosBase));
-  const almacen = almacenMemoria(opciones.semilla ?? inicial);
+  const almacen = almacenMemoria(inicial);
   let ahora = new Date(inicioEscenario + "T12:00:00Z");
   const correos: CorreoSimulado[] = [];
   const servicios: Servicios = {

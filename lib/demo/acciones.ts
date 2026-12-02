@@ -3,7 +3,7 @@ import type { Informe } from "@/lib/chequeo/modelo";
 import { despachar, encolar, encolarAlertas } from "@/lib/tareas/envios";
 import type { almacenLocal } from "@/lib/almacen/local";
 import type { Cliente } from "@/lib/modelo";
-import { hoy } from "@/lib/fechas";
+import { hoy, sumarDias } from "@/lib/fechas";
 import { CONFIG_DEMO, type DemoEstado } from "./modelo";
 import { ultimaRevision } from "./vistas";
 import { correoInforme, resumirDominio } from "@/lib/correos";
@@ -12,6 +12,29 @@ function incorporar<T extends { id: string }>(anteriores: T[], cambios: T[]) {
   const porId = new Map(anteriores.map((valor) => [valor.id, valor]));
   for (const cambio of cambios) porId.set(cambio.id, cambio);
   return [...porId.values()];
+}
+
+export function repetirMesDemo(estado: DemoEstado) {
+  const primero = estado.avances[0];
+  if (!primero) return;
+  estado.fecha = sumarDias(primero.fecha, -1);
+  estado.paso = 0;
+  estado.resueltas = [];
+  estado.corridas = {};
+  const datos = estado.datos;
+  datos.dominios = datos.dominios.map((dominio) => ({
+    ...dominio,
+    ultimaRevisionEl: undefined,
+    referencia: undefined,
+    confirmarPendiente: false,
+    parecidosRevisadosEl: undefined,
+  }));
+  datos.revisiones = [];
+  datos.alertas = [];
+  datos.parecidos = [];
+  datos.envios = [];
+  datos.intentosRevision = {};
+  datos.progresoParecidos = {};
 }
 
 export function avanzarDemo(estado: DemoEstado) {

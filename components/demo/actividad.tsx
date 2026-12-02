@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { seguirEscenario } from "@/lib/demo/acciones";
+import { repetirMesDemo, seguirEscenario } from "@/lib/demo/acciones";
 import { CONFIG_DEMO } from "@/lib/demo/modelo";
 import {
   destinosAlerta,
@@ -154,6 +154,7 @@ export function Alertas() {
 export function Simular() {
   const { estado, operar, listo, ocupado, muestra } = useDemo();
   const { paso, avances, datos } = estado;
+  const terminado = paso === avances.length;
   const anterior = avances[paso - 1];
   const nuevos = new Set(anterior?.cambios.alertas.map(({ id }) => id));
   const claves = new Set(anterior?.nuevosCorreos);
@@ -187,12 +188,28 @@ export function Simular() {
           <button
             type="button"
             className="boton principal"
-            disabled={ocupado || !listo || paso >= avances.length}
+            disabled={ocupado || !listo || terminado}
             onClick={() =>
               operar((almacen) => seguirEscenario(almacen, muestra))
             }
           >
-            Avanzar un día <Icono tipo="flecha" />
+            {terminado ? (
+              "Terminó el mes de ejemplo"
+            ) : (
+              <>
+                Avanzar un día <Icono tipo="flecha" />
+              </>
+            )}
+          </button>
+          <button
+            type="button"
+            className="boton secundario"
+            disabled={!listo || ocupado || paso === 0}
+            onClick={() =>
+              operar((almacen) => almacen.actualizarDemo(repetirMesDemo))
+            }
+          >
+            Repetir el mes desde el día 1
           </button>
           <button
             type="button"
@@ -206,7 +223,7 @@ export function Simular() {
       </section>
       <p className="sr-only" role="status">
         {paso
-          ? `Día ${paso}: ${alertas.length} alertas y ${correos.length} mails simulados.`
+          ? `Día ${paso}: ${alertas.length} ${alertas.length === 1 ? "alerta" : "alertas"} y ${correos.length} ${correos.length === 1 ? "mail simulado" : "mails simulados"}.`
           : "Simulación al inicio."}
       </p>
       <Caja titulo="Alertas del día">

@@ -97,12 +97,16 @@ export function filtrarAlertas(
     );
 }
 
-export function alertaAbierta(alerta: Alerta, resueltas: readonly string[]) {
+export function avisoRaonPendiente(
+  alerta: Alerta,
+  resueltas: readonly string[],
+) {
   return (
+    alerta.destino === "raon" &&
     !resueltas.includes(alerta.id) &&
     alerta.tipo !== "bienvenida" &&
     (alerta.estado === "pendiente" ||
       alerta.estado === "confirmada" ||
-      (alerta.destino === "raon" && alerta.estado === "enviada"))
+      alerta.estado === "enviada")
   );
 }

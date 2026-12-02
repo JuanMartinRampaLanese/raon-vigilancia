@@ -17,6 +17,7 @@ export interface PasoDemo {
   corridas: Partial<Record<TareaDemo, CorridaDemo>>;
 }
 export interface DemoEstado {
+  versionEscenario: 2;
   fecha: string;
   paso: number;
   datos: DatosAlmacen;

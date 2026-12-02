@@ -1,3 +1,4 @@
+import type { DatosAlmacen } from "@/lib/almacen";
 import type { Estado, Informe } from "@/lib/chequeo/modelo";
 import { TITULOS } from "@/lib/chequeo/textos";
 import { fechaCorta, hoy, nombreMes } from "@/lib/fechas";
@@ -330,4 +331,3 @@ export function correoInforme(
   }
   return correo(config, cliente.emailsAviso, asunto, [...lineas, CIERRE]);
 }
-import type { DatosAlmacen } from "@/lib/almacen";

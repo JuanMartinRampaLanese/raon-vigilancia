@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { fechaCorta, nombreMes, sumarDias, hoy } from "@/lib/fechas";
-import { alertaAbierta, ultimaRevision } from "@/lib/demo/vistas";
+import { avisoRaonPendiente, ultimaRevision } from "@/lib/demo/vistas";
 import { Cabecera, Caja, EstadoVisible, Icono, Vacio } from "./elementos";
 import { useDemo } from "./marco";
 
@@ -55,7 +55,7 @@ export function Panel() {
         <div className="panel-columnas" aria-hidden="true">
           <span>Cliente</span>
           <span>Dominios</span>
-          <span>Alertas abiertas</span>
+          <span>Avisos para RAON</span>
           <span>Última revisión</span>
           <span>Próximo informe</span>
         </div>
@@ -68,10 +68,10 @@ export function Panel() {
               ({ clienteId }) => clienteId === cliente.id,
             );
             const ids = new Set(dominios.map(({ id }) => id));
-            const abiertas = datos.alertas.filter(
+            const pendientes = datos.alertas.filter(
               (alerta) =>
                 ids.has(alerta.dominioId) &&
-                alertaAbierta(alerta, estado.resueltas),
+                avisoRaonPendiente(alerta, estado.resueltas),
             ).length;
             const ultima = datos.revisiones
               .filter(({ dominioId }) => ids.has(dominioId))
@@ -109,13 +109,11 @@ export function Panel() {
                   ))}
                 </ul>
                 <div className="dato-fila">
-                  <small>Alertas abiertas</small>
+                  <small>Avisos para RAON</small>
                   <span>
-                    {abiertas === 1
-                      ? "1 abierta"
-                      : abiertas
-                        ? `${abiertas} abiertas`
-                        : "Sin alertas"}
+                    {pendientes
+                      ? `${pendientes} ${pendientes === 1 ? "pendiente" : "pendientes"}`
+                      : "Nada pendiente"}
                   </span>
                 </div>
                 <div className="dato-fila">
