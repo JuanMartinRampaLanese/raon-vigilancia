@@ -1,0 +1,76 @@
+{
+  "dominio": "base.example",
+  "organizacional": "base.example",
+  "mx": {
+    "ok": true,
+    "valor": [
+      {
+        "prioridad": 10,
+        "host": "mx.base.example"
+      }
+    ]
+  },
+  "txtRaiz": {
+    "ok": true,
+    "valor": ["v=spf1 ip4:192.0.2.10 -all"]
+  },
+  "txtIncluidos": {},
+  "dmarc": {
+    "ok": true,
+    "valor": ["v=DMARC1; p=reject; rua=mailto:dmarc@base.example"]
+  },
+  "dmarcDe": "_dmarc.base.example",
+  "dkim": {
+    "selector1": {
+      "ok": true,
+      "valor": [
+        "v=DKIM1; k=ed25519; p=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+      ]
+    }
+  },
+  "web": {
+    "host": "base.example",
+    "https": {
+      "ok": true,
+      "valor": {
+        "url": "https://base.example/",
+        "estado": 200,
+        "redirecciones": [],
+        "urlFinal": "https://base.example/",
+        "encabezados": {
+          "strict-transport-security": "max-age=31536000",
+          "content-security-policy": "frame-ancestors 'none'",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY",
+          "referrer-policy": "no-referrer"
+        }
+      }
+    },
+    "http": {
+      "ok": true,
+      "valor": {
+        "url": "http://base.example/",
+        "estado": 200,
+        "redirecciones": ["https://base.example/"],
+        "urlFinal": "https://base.example/",
+        "encabezados": {
+          "strict-transport-security": "max-age=31536000",
+          "content-security-policy": "frame-ancestors 'none'",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY",
+          "referrer-policy": "no-referrer"
+        }
+      }
+    },
+    "certificado": {
+      "ok": true,
+      "valor": {
+        "valido": true,
+        "emisor": "Autoridad de prueba",
+        "venceEl": "2027-01-31T15:00:00Z",
+        "nombres": ["base.example"],
+        "protocolo": "TLSv1.3"
+      }
+    }
+  }
+}

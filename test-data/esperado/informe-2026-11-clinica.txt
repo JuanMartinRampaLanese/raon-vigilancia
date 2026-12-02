@@ -1,0 +1,38 @@
+Hola, Lucía Prado.
+
+En noviembre revisamos clinica.example 31 veces. Cambios: 1. Arreglos y renovaciones: 1.
+Estado actual: ✕ Riesgo.
+Quién puede mandar mails con tu dominio (SPF): ✓ Bien
+Firma de tus mails (DKIM): ✓ Bien
+Protección contra mails falsos (DMARC): ✕ Riesgo
+Conexión segura (HTTPS): ✓ Bien
+Certificado de la web: ✓ Bien
+Configuración de seguridad de la web: ✓ Bien
+Versiones visibles del servidor: ✓ Bien
+Vencimiento del certificado: 28/02/2027.
+Lo que arreglaría este mes
+Protección contra mails falsos (DMARC): Publicá DMARC y empezá con una política acorde al uso del dominio.
+Lo que pasó en el mes
+12/11/2026 · Protección contra mails falsos (DMARC): Nada le indica a un servidor de correo que frene un mail falso enviado a nombre de clinica.example.
+24/11/2026 · Cambió la fecha de vencimiento del certificado.
+https://chequeo.example/d/clinica.example
+
+En noviembre revisamos turnos.example 32 veces. Cambios: 2. Arreglos y renovaciones: 1.
+Estado actual: ✓ Bien.
+Quién puede mandar mails con tu dominio (SPF): ✓ Bien
+Firma de tus mails (DKIM): ✓ Bien
+Protección contra mails falsos (DMARC): ✓ Bien
+Conexión segura (HTTPS): ✓ Bien
+Certificado de la web: ✓ Bien
+Configuración de seguridad de la web: ✓ Bien
+Versiones visibles del servidor: ✓ Bien
+Vencimiento del certificado: 25/02/2027.
+Lo que arreglaría este mes
+Por ahora no hay arreglos prioritarios.
+Lo que pasó en el mes
+08/11/2026 · Certificado de la web: Al certificado le quedan 20 días.
+21/11/2026 · Certificado de la web: Al certificado le quedan 7 días.
+25/11/2026 · Certificado de la web: El certificado es válido y vence el 25/02/2027.
+https://chequeo.example/d/turnos.example
+
+Si querés que lo arreglemos, respondé este mail o escribinos por WhatsApp.

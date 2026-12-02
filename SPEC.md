@@ -223,7 +223,7 @@ Mensajes (`mensaje`) en español simple, armados con el `titulo` del control y l
 - **Informe mensual** (sección 11).
 - **Horario:** los mails al cliente salen entre las **08:00 y las 20:00** de Montevideo. Lo confirmado fuera de ese horario queda `en_espera` y sale en la primera corrida desde las 08:00. Los avisos a RAON salen siempre.
 - **Agrupar:** si en la misma corrida hay varias alertas confirmadas del mismo cliente, va **un solo mail** con todas.
-- **Idempotencia:** cada envío tiene una `clave` única (sección 6). La base lo garantiza con un índice único: un aviso nunca sale dos veces, y uno que falló se reintenta en la próxima corrida.
+- **Idempotencia:** cada envío tiene una `clave` única (sección 6). La base lo garantiza con un índice único: un aviso nunca sale dos veces, y uno que falló se reintenta en la próxima corrida. Si la función se corta en medio de un envío, el envío queda en `enviando`: pasados 10 minutos se reintenta con la misma clave. El canal de Resend manda la `clave` como `Idempotency-Key` (`idempotencyKey` en el SDK), así un reintento nunca duplica el mail. Después de 5 errores seguidos, el envío pasa a `fallido` y se avisa a RAON.
 - Mail en texto plano + HTML simple con los mismos textos. Remitente `EMAIL_FROM` (`vigilancia@raon.uy`), `reply_to` = `EMAIL_RAON`.
 - **`MODO_PRUEBA=true`:** todo va a `EMAIL_PRUEBA`, con el asunto `[PRUEBA → destinatarios originales]`.
 - Variables con una sola pasada de reemplazo, fechas `dd/mm/aaaa`, «vos», sin alarmismo ni promesas de «100 % seguro».
@@ -332,18 +332,24 @@ En español:
 ## 21. Fases
 
 ### Fase 1 — Motor de vigilancia, parecidos, mails y consola
-- [ ] Proyecto Next.js + TypeScript strict + Tailwind + shadcn/ui + Vitest + ESLint + Prettier
-- [ ] `.gitignore`, `.env.example` (todas las variables con valores falsos), `SECURITY.md`, README inicial
-- [ ] CI (lint, typecheck, test, build), gitleaks, CodeQL y Dependabot
-- [ ] `npm run sync:chequeo` y `lib/chequeo/` sincronizado con su `ORIGEN.md` (sección 5)
-- [ ] `lib/fechas`: hoy y hora en Montevideo, mes anterior, horario de envío
-- [ ] `lib/vigilancia`: `fusionarReferencia` y `decidir` con las reglas 1 a 9 (sección 8)
-- [ ] `lib/parecidos`: `generarVariantes` y `evaluarParecidos` con DNS inyectable (sección 9)
-- [ ] `lib/correos`: alerta, aviso a RAON, bienvenida e informe mensual, con agrupado (secciones 10 y 11)
-- [ ] `lib/tareas`: `revisar`, `parecidos` e `informeMensual` con almacén, red, envío y reloj inyectables; almacén en memoria para la consola y los tests
-- [ ] `test-data/` con el escenario de noviembre y los esperados escritos a mano
-- [ ] Tests de la sección 18
-- [ ] CLI `npm run simular -- --escenario test-data/escenarios/noviembre.json` (imprime día por día alertas y mails) y `npm run parecidos -- empresa.com.uy [--sin-red]`
+- [x] Proyecto Next.js + TypeScript strict + Tailwind + shadcn/ui + Vitest + ESLint + Prettier
+- [x] `.gitignore`, `.env.example` (todas las variables con valores falsos), `SECURITY.md`, README inicial
+- [x] CI (lint, typecheck, test, build), gitleaks, CodeQL y Dependabot
+- [x] `npm run sync:chequeo` y `lib/chequeo/` sincronizado con su `ORIGEN.md` (sección 5)
+- [x] `lib/fechas`: hoy y hora en Montevideo, mes anterior, horario de envío
+- [x] `lib/vigilancia`: `fusionarReferencia` y `decidir` con las reglas 1 a 9 (sección 8)
+- [x] `lib/parecidos`: `generarVariantes` y `evaluarParecidos` con DNS inyectable (sección 9)
+- [x] `lib/correos`: alerta, aviso a RAON, bienvenida e informe mensual, con agrupado (secciones 10 y 11)
+- [x] `lib/tareas`: `revisar`, `parecidos` e `informeMensual` con almacén, red, envío y reloj inyectables; almacén en memoria para la consola y los tests
+- [x] `test-data/` con el escenario de noviembre y los esperados escritos a mano
+- [x] Tests de la sección 18
+- [x] CLI `npm run simular -- --escenario test-data/escenarios/noviembre.json` (imprime día por día alertas y mails) y `npm run parecidos -- empresa.com.uy [--sin-red]`
+
+#### Correcciones de la revisión (2026-12-02)
+- [ ] Envíos atascados en `enviando` (la función se cortó a mitad del envío): pasados 10 minutos se reintentan con la misma clave; después de 5 errores seguidos pasan a `fallido` (estado nuevo de `Envio`) con aviso a RAON (sección 10). Tests con reloj falso
+- [ ] Ids de alerta con `crypto.randomUUID()`, no con la cantidad de alertas (si se borra un cliente, el contador puede repetir un id y con él la clave del envío)
+- [ ] Informe mensual (sección 11): contar **días** revisados, no revisiones (las segundas revisiones no suman; hoy dice «31 veces» en noviembre); resumen en una frase natural («Hubo 3 cambios y no hizo falta arreglar nada», «Hubo 2 cambios y se arregló 1»); los dominios parecidos en su propio bloque, en este orden: nuevos, los que ya existían y los que dejaron de aparecer. Actualizar a mano los tres `esperado/informe-2026-11-*.txt`
+- [ ] Parecidos (sección 9): si la etiqueta tiene 4 letras o menos, no generar `omision` (salen nombres de 3 letras como `ron.com` o `ran.uy`, que ya existen y no tienen relación). Test con `raon.uy`
 
 ### Fase 2 — Panel y demo (sin backend)
 - [ ] Landing con «Ver la demo»
@@ -361,7 +367,7 @@ En español:
 - [ ] Migraciones con todas las tablas, índices únicos, RLS y `es_admin()` (sección 14)
 - [ ] Login por enlace mágico solo para administradores
 - [ ] `almacenSupabase`; la app elige local o Supabase según las variables
-- [ ] Canal email con Resend, horario de envío y `MODO_PRUEBA`
+- [ ] Canal email con Resend (con `Idempotency-Key` = clave del envío), horario de envío y `MODO_PRUEBA`
 - [ ] Funciones programadas de Netlify y registro de corridas (sección 15)
 - [ ] «Revisar ahora» y «Mandar el informe del mes» desde el panel
 - [ ] Retención de revisiones (sección 14)
@@ -389,3 +395,9 @@ En español:
 - Decisiones: ...
 - Probar a mano: ...
 -->
+
+### Fase 1 — 2026-12-02
+
+- **Hecho.** Preparé Next.js, TypeScript estricto, Tailwind, shadcn/ui y los flujos de CI, Gitleaks, CodeQL y Dependabot. Sincronicé el motor desde `e10a0cc8968b2396267c1f3d7dd6206a30dc509e`. Implementé decisiones de vigilancia, verificación de parecidos por DNS, correos en texto y HTML, tareas inyectables, almacén en memoria y los dos comandos de consola. Escribí a mano los esperados de cada día y de los tres informes. Pasaron lint, typecheck, los 27 tests sin internet, build y format:check.
+- **Decisiones.** El primer intento de sincronización falló porque el repo todavía no tenía `package.json`. Agregué el script y volví a correrlo. Registra el commit de Git y puede leer la referencia local si el entorno impide usar `git -C`. La simulación acepta dominios reservados `.example` para alimentar el motor con datos crudos sin resolverlos. Si la web sigue existiendo y falla HTTPS, se conserva la referencia de los controles que dependen de HTTPS hasta volver a medirlos. Los envíos agrupados se reintentan con la clave original. Gitleaks usa el contenedor oficial fijado por digest para que el flujo no dependa de una licencia de la acción.
+- **Probar a mano.** Corré `npm run simular -- --escenario test-data/escenarios/noviembre.json`. Mirá el único mail agrupado del día 5, la alerta de HTTPS descartada del día 8 y la alerta del día 11 que sale a las 08:00 del día 12. Al final tienen que aparecer los tres informes. Corré `npm run parecidos -- empresa.com.uy --sin-red` y verificá que el listado se pueda imprimir sin DNS. Los flujos de GitHub se validan al publicar la rama en un repo remoto.

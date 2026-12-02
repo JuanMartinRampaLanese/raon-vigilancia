@@ -1,0 +1,369 @@
+[
+  {
+    "dia": 1,
+    "fecha": "2026-11-01",
+    "creadas": [
+      "estudio:bienvenida",
+      "nomina:bienvenida",
+      "inmuebles:bienvenida",
+      "clinica:bienvenida",
+      "turnos:bienvenida"
+    ],
+    "confirmadas": [],
+    "descartadas": [],
+    "correos": [
+      {
+        "tipo": "bienvenida",
+        "cliente": "estudio",
+        "para": ["avisos@estudio.example"],
+        "alertas": ["estudio:bienvenida"],
+        "hora": "09:00"
+      },
+      {
+        "tipo": "bienvenida",
+        "cliente": "estudio",
+        "para": ["avisos@estudio.example"],
+        "alertas": ["nomina:bienvenida"],
+        "hora": "09:00"
+      },
+      {
+        "tipo": "bienvenida",
+        "cliente": "inmobiliaria",
+        "para": ["avisos@inmobiliaria.example"],
+        "alertas": ["inmuebles:bienvenida"],
+        "hora": "09:00"
+      },
+      {
+        "tipo": "bienvenida",
+        "cliente": "clinica",
+        "para": ["avisos@clinica.example"],
+        "alertas": ["clinica:bienvenida"],
+        "hora": "09:00"
+      },
+      {
+        "tipo": "bienvenida",
+        "cliente": "clinica",
+        "para": ["avisos@clinica.example"],
+        "alertas": ["turnos:bienvenida"],
+        "hora": "09:00"
+      }
+    ],
+    "espera": []
+  },
+  {
+    "dia": 2,
+    "fecha": "2026-11-02",
+    "creadas": [],
+    "confirmadas": [],
+    "descartadas": [],
+    "correos": [],
+    "espera": []
+  },
+  {
+    "dia": 3,
+    "fecha": "2026-11-03",
+    "creadas": [],
+    "confirmadas": [],
+    "descartadas": [],
+    "correos": [],
+    "espera": []
+  },
+  {
+    "dia": 4,
+    "fecha": "2026-11-04",
+    "creadas": [],
+    "confirmadas": [],
+    "descartadas": [],
+    "correos": [],
+    "espera": []
+  },
+  {
+    "dia": 5,
+    "fecha": "2026-11-05",
+    "creadas": ["estudio:empeoro:dmarc", "nomina:empeoro:dmarc"],
+    "confirmadas": ["estudio:empeoro:dmarc", "nomina:empeoro:dmarc"],
+    "descartadas": [],
+    "correos": [
+      {
+        "tipo": "alerta",
+        "cliente": "estudio",
+        "para": ["avisos@estudio.example"],
+        "alertas": ["estudio:empeoro:dmarc", "nomina:empeoro:dmarc"],
+        "hora": "10:00"
+      }
+    ],
+    "espera": []
+  },
+  {
+    "dia": 6,
+    "fecha": "2026-11-06",
+    "creadas": [],
+    "confirmadas": [],
+    "descartadas": [],
+    "correos": [],
+    "espera": []
+  },
+  {
+    "dia": 7,
+    "fecha": "2026-11-07",
+    "creadas": [],
+    "confirmadas": [],
+    "descartadas": [],
+    "correos": [],
+    "espera": []
+  },
+  {
+    "dia": 8,
+    "fecha": "2026-11-08",
+    "creadas": ["inmuebles:empeoro:https", "turnos:empeoro:certificado"],
+    "confirmadas": ["turnos:empeoro:certificado"],
+    "descartadas": ["inmuebles:empeoro:https"],
+    "correos": [
+      {
+        "tipo": "alerta",
+        "cliente": "clinica",
+        "para": ["avisos@clinica.example"],
+        "alertas": ["turnos:empeoro:certificado"],
+        "hora": "10:00"
+      }
+    ],
+    "espera": []
+  },
+  {
+    "dia": 9,
+    "fecha": "2026-11-09",
+    "creadas": [],
+    "confirmadas": [],
+    "descartadas": [],
+    "correos": [],
+    "espera": []
+  },
+  {
+    "dia": 10,
+    "fecha": "2026-11-10",
+    "creadas": [],
+    "confirmadas": [],
+    "descartadas": [],
+    "correos": [],
+    "espera": []
+  },
+  {
+    "dia": 11,
+    "fecha": "2026-11-11",
+    "creadas": ["clinica:empeoro:dmarc"],
+    "confirmadas": ["clinica:empeoro:dmarc"],
+    "descartadas": [],
+    "correos": [],
+    "espera": ["clinica:empeoro:dmarc"]
+  },
+  {
+    "dia": 12,
+    "fecha": "2026-11-12",
+    "creadas": ["estudio:parecido_nuevo:estudi.example"],
+    "confirmadas": [],
+    "descartadas": [],
+    "correos": [
+      {
+        "tipo": "alerta",
+        "cliente": "clinica",
+        "para": ["avisos@clinica.example"],
+        "alertas": ["clinica:empeoro:dmarc"],
+        "hora": "08:00"
+      },
+      {
+        "tipo": "alerta",
+        "cliente": "estudio",
+        "para": ["avisos@estudio.example"],
+        "alertas": ["estudio:parecido_nuevo:estudi.example"],
+        "hora": "11:00"
+      }
+    ],
+    "espera": []
+  },
+  {
+    "dia": 13,
+    "fecha": "2026-11-13",
+    "creadas": [],
+    "confirmadas": [],
+    "descartadas": [],
+    "correos": [],
+    "espera": []
+  },
+  {
+    "dia": 14,
+    "fecha": "2026-11-14",
+    "creadas": [],
+    "confirmadas": [],
+    "descartadas": [],
+    "correos": [],
+    "espera": []
+  },
+  {
+    "dia": 15,
+    "fecha": "2026-11-15",
+    "creadas": ["nomina:parecido_nuevo:nomna.example"],
+    "confirmadas": [],
+    "descartadas": [],
+    "correos": [
+      {
+        "tipo": "aviso_raon",
+        "cliente": "estudio",
+        "para": ["contacto@raon.example"],
+        "alertas": ["nomina:parecido_nuevo:nomna.example"],
+        "hora": "11:00"
+      }
+    ],
+    "espera": []
+  },
+  {
+    "dia": 16,
+    "fecha": "2026-11-16",
+    "creadas": ["estudio:cambio:spf"],
+    "confirmadas": [],
+    "descartadas": [],
+    "correos": [
+      {
+        "tipo": "aviso_raon",
+        "cliente": "estudio",
+        "para": ["contacto@raon.example"],
+        "alertas": ["estudio:cambio:spf"],
+        "hora": "09:00"
+      }
+    ],
+    "espera": []
+  },
+  {
+    "dia": 17,
+    "fecha": "2026-11-17",
+    "creadas": [],
+    "confirmadas": [],
+    "descartadas": [],
+    "correos": [],
+    "espera": []
+  },
+  {
+    "dia": 18,
+    "fecha": "2026-11-18",
+    "creadas": [],
+    "confirmadas": [],
+    "descartadas": [],
+    "correos": [],
+    "espera": []
+  },
+  {
+    "dia": 19,
+    "fecha": "2026-11-19",
+    "creadas": [],
+    "confirmadas": [],
+    "descartadas": [],
+    "correos": [],
+    "espera": []
+  },
+  {
+    "dia": 20,
+    "fecha": "2026-11-20",
+    "creadas": ["inmuebles:mejoro:dkim"],
+    "confirmadas": [],
+    "descartadas": [],
+    "correos": [],
+    "espera": []
+  },
+  {
+    "dia": 21,
+    "fecha": "2026-11-21",
+    "creadas": ["turnos:empeoro:certificado"],
+    "confirmadas": ["turnos:empeoro:certificado"],
+    "descartadas": [],
+    "correos": [
+      {
+        "tipo": "alerta",
+        "cliente": "clinica",
+        "para": ["avisos@clinica.example"],
+        "alertas": ["turnos:empeoro:certificado"],
+        "hora": "10:00"
+      }
+    ],
+    "espera": []
+  },
+  {
+    "dia": 22,
+    "fecha": "2026-11-22",
+    "creadas": [],
+    "confirmadas": [],
+    "descartadas": [],
+    "correos": [],
+    "espera": []
+  },
+  {
+    "dia": 23,
+    "fecha": "2026-11-23",
+    "creadas": [],
+    "confirmadas": [],
+    "descartadas": [],
+    "correos": [],
+    "espera": []
+  },
+  {
+    "dia": 24,
+    "fecha": "2026-11-24",
+    "creadas": ["clinica:renovado:certificado"],
+    "confirmadas": [],
+    "descartadas": [],
+    "correos": [],
+    "espera": []
+  },
+  {
+    "dia": 25,
+    "fecha": "2026-11-25",
+    "creadas": ["turnos:mejoro:certificado"],
+    "confirmadas": [],
+    "descartadas": [],
+    "correos": [],
+    "espera": []
+  },
+  {
+    "dia": 26,
+    "fecha": "2026-11-26",
+    "creadas": [],
+    "confirmadas": [],
+    "descartadas": [],
+    "correos": [],
+    "espera": []
+  },
+  {
+    "dia": 27,
+    "fecha": "2026-11-27",
+    "creadas": [],
+    "confirmadas": [],
+    "descartadas": [],
+    "correos": [],
+    "espera": []
+  },
+  {
+    "dia": 28,
+    "fecha": "2026-11-28",
+    "creadas": [],
+    "confirmadas": [],
+    "descartadas": [],
+    "correos": [],
+    "espera": []
+  },
+  {
+    "dia": 29,
+    "fecha": "2026-11-29",
+    "creadas": [],
+    "confirmadas": [],
+    "descartadas": [],
+    "correos": [],
+    "espera": []
+  },
+  {
+    "dia": 30,
+    "fecha": "2026-11-30",
+    "creadas": [],
+    "confirmadas": [],
+    "descartadas": [],
+    "correos": [],
+    "espera": []
+  }
+]

@@ -1,0 +1,18 @@
+export const CASILLAS_GRATUITAS = new Set([
+  "gmail.com",
+  "googlemail.com",
+  "hotmail.com",
+  "hotmail.es",
+  "outlook.com",
+  "outlook.es",
+  "live.com",
+  "msn.com",
+  "yahoo.com",
+  "yahoo.es",
+  "yahoo.com.ar",
+  "icloud.com",
+  "me.com",
+  "proton.me",
+  "protonmail.com",
+  "adinet.com.uy",
+]);

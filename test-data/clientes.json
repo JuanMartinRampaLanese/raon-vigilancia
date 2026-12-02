@@ -1,0 +1,68 @@
+{
+  "clientes": [
+    {
+      "id": "estudio",
+      "nombre": "Estudio Litoral",
+      "contacto": "Mara Figueroa",
+      "emailsAviso": ["avisos@estudio.example"],
+      "whatsappConsentimiento": false,
+      "activo": true,
+      "altaEl": "2026-11-01"
+    },
+    {
+      "id": "inmobiliaria",
+      "nombre": "Inmobiliaria Horizonte",
+      "contacto": "Nicolás Silva",
+      "emailsAviso": ["avisos@inmobiliaria.example"],
+      "whatsappConsentimiento": false,
+      "activo": true,
+      "altaEl": "2026-11-01"
+    },
+    {
+      "id": "clinica",
+      "nombre": "Clínica Trébol",
+      "contacto": "Lucía Prado",
+      "emailsAviso": ["avisos@clinica.example"],
+      "whatsappConsentimiento": false,
+      "activo": true,
+      "altaEl": "2026-11-01"
+    }
+  ],
+  "dominios": [
+    {
+      "id": "estudio",
+      "clienteId": "estudio",
+      "dominio": "estudio.example",
+      "activo": true,
+      "confirmarPendiente": false
+    },
+    {
+      "id": "nomina",
+      "clienteId": "estudio",
+      "dominio": "nomina.example",
+      "activo": true,
+      "confirmarPendiente": false
+    },
+    {
+      "id": "inmuebles",
+      "clienteId": "inmobiliaria",
+      "dominio": "inmuebles.example",
+      "activo": true,
+      "confirmarPendiente": false
+    },
+    {
+      "id": "clinica",
+      "clienteId": "clinica",
+      "dominio": "clinica.example",
+      "activo": true,
+      "confirmarPendiente": false
+    },
+    {
+      "id": "turnos",
+      "clienteId": "clinica",
+      "dominio": "turnos.example",
+      "activo": true,
+      "confirmarPendiente": false
+    }
+  ]
+}

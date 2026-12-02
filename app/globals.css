@@ -1,0 +1,9 @@
+@import "tailwindcss";
+@theme inline {
+  --color-background: var(--fondo);
+  --color-foreground: var(--tinta);
+}
+:root {
+  --fondo: #f7f8fa;
+  --tinta: #14213d;
+}

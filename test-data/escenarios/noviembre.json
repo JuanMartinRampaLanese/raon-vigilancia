@@ -1,0 +1,201 @@
+{
+  "inicio": "2026-11-01",
+  "dias": 30,
+  "base": "base.json",
+  "cambios": [
+    {
+      "dia": 1,
+      "dominio": "inmuebles",
+      "datos": {
+        "dkim": {
+          "selector1": {
+            "ok": true,
+            "valor": []
+          }
+        }
+      }
+    },
+    {
+      "dia": 1,
+      "dominio": "turnos",
+      "datos": {
+        "web": {
+          "certificado": {
+            "valor": {
+              "venceEl": "2026-11-29T02:30:00Z"
+            }
+          }
+        }
+      }
+    },
+    {
+      "dia": 5,
+      "dominio": "estudio",
+      "datos": {
+        "dmarc": {
+          "ok": true,
+          "valor": ["v=DMARC1; p=none"]
+        }
+      }
+    },
+    {
+      "dia": 5,
+      "dominio": "nomina",
+      "datos": {
+        "dmarc": {
+          "ok": true,
+          "valor": ["v=DMARC1; p=none"]
+        }
+      }
+    },
+    {
+      "dia": 10,
+      "dominio": "clinica",
+      "datos": {
+        "dmarc": {
+          "ok": false,
+          "motivo": "timeout"
+        }
+      },
+      "hasta": 10
+    },
+    {
+      "dia": 11,
+      "dominio": "clinica",
+      "datos": {
+        "dmarc": {
+          "ok": true,
+          "valor": []
+        }
+      }
+    },
+    {
+      "dia": 16,
+      "dominio": "estudio",
+      "datos": {
+        "txtRaiz": {
+          "ok": true,
+          "valor": ["v=spf1 ip4:192.0.2.11 -all"]
+        }
+      }
+    },
+    {
+      "dia": 20,
+      "dominio": "inmuebles",
+      "datos": {
+        "dkim": {
+          "selector1": {
+            "ok": true,
+            "valor": [
+              "v=DKIM1; k=ed25519; p=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+            ]
+          }
+        }
+      }
+    },
+    {
+      "dia": 24,
+      "dominio": "clinica",
+      "datos": {
+        "web": {
+          "certificado": {
+            "valor": {
+              "venceEl": "2027-02-28T15:00:00Z"
+            }
+          }
+        }
+      }
+    },
+    {
+      "dia": 25,
+      "dominio": "turnos",
+      "datos": {
+        "web": {
+          "certificado": {
+            "valor": {
+              "venceEl": "2027-02-25T15:00:00Z"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "corridas": [
+    {
+      "dia": 5,
+      "hora": "10:00"
+    },
+    {
+      "dia": 8,
+      "hora": "10:00"
+    },
+    {
+      "dia": 11,
+      "hora": "22:00"
+    },
+    {
+      "dia": 12,
+      "hora": "08:00"
+    },
+    {
+      "dia": 21,
+      "hora": "10:00"
+    }
+  ],
+  "horaDiaria": {
+    "11": "21:00"
+  },
+  "cambiosPorCorrida": [
+    {
+      "dia": 8,
+      "hora": "09:00",
+      "dominio": "inmuebles",
+      "datos": {
+        "web": {
+          "https": {
+            "ok": false,
+            "motivo": "error"
+          },
+          "http": {
+            "ok": true,
+            "valor": {
+              "url": "http://inmuebles.example/",
+              "estado": 200,
+              "redirecciones": [],
+              "urlFinal": "http://inmuebles.example/",
+              "encabezados": {
+                "strict-transport-security": "max-age=31536000",
+                "content-security-policy": "frame-ancestors 'none'",
+                "x-content-type-options": "nosniff",
+                "x-frame-options": "DENY",
+                "referrer-policy": "no-referrer"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "corridasParecidos": [4, 7, 8, 9, 10, 12, 15],
+  "dns": [
+    {
+      "candidato": "etsudio.example",
+      "desde": 4,
+      "propioDesde": 5
+    },
+    {
+      "candidato": "esttudio.example",
+      "desde": 4,
+      "hasta": 11
+    },
+    {
+      "candidato": "estudi.example",
+      "desde": 12,
+      "mx": true
+    },
+    {
+      "candidato": "nomna.example",
+      "desde": 15
+    }
+  ]
+}

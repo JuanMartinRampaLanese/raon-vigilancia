@@ -1,0 +1,19 @@
+Hola, Nicolás Silva.
+
+En noviembre revisamos inmuebles.example 31 veces. Cambios: 0. Arreglos y renovaciones: 1.
+Estado actual: ✓ Bien.
+Quién puede mandar mails con tu dominio (SPF): ✓ Bien
+Firma de tus mails (DKIM): ✓ Bien
+Protección contra mails falsos (DMARC): ✓ Bien
+Conexión segura (HTTPS): ✓ Bien
+Certificado de la web: ✓ Bien
+Configuración de seguridad de la web: ✓ Bien
+Versiones visibles del servidor: ✓ Bien
+Vencimiento del certificado: 31/01/2027.
+Lo que arreglaría este mes
+Por ahora no hay arreglos prioritarios.
+Lo que pasó en el mes
+20/11/2026 · Firma de tus mails (DKIM): Encontramos al menos una firma DKIM fuerte.
+https://chequeo.example/d/inmuebles.example
+
+Si querés que lo arreglemos, respondé este mail o escribinos por WhatsApp.

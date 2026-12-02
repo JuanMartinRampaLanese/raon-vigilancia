@@ -1,0 +1,259 @@
+import type { Estado, Informe } from "@/lib/chequeo/modelo";
+import { TITULOS } from "@/lib/chequeo/textos";
+import { fechaCorta, nombreMes } from "@/lib/fechas";
+import type {
+  Alerta,
+  Cliente,
+  Dominio,
+  Parecido,
+  Revision,
+} from "@/lib/modelo";
+
+export interface ConfigCorreo {
+  desde: string;
+  raon: string;
+  chequeoUrl: string;
+  emailPrueba?: string;
+}
+
+export interface Correo {
+  desde: string;
+  responderA: string;
+  para: string[];
+  cco: string[];
+  asunto: string;
+  texto: string;
+  html: string;
+}
+
+export interface DetalleAlerta {
+  alerta: Alerta;
+  dominio: Dominio;
+  informe?: Informe;
+}
+
+const CIERRE =
+  "Si querés que lo arreglemos, respondé este mail o escribinos por WhatsApp.";
+const ESTADOS: Record<Estado, string> = {
+  bien: "✓ Bien",
+  revisar: "⚠ Revisar",
+  riesgo: "✕ Riesgo",
+  sin_datos: "○ Sin datos",
+};
+
+export function sustituir(plantilla: string, valores: Record<string, string>) {
+  return plantilla.replace(/\{(\w+)\}/g, (original, clave: string) =>
+    Object.hasOwn(valores, clave) ? valores[clave] : original,
+  );
+}
+
+function escapar(linea: string) {
+  const entidades: Record<string, string> = {
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  };
+  return linea.replace(/[&<>"']/g, (letra) => entidades[letra]);
+}
+
+function correo(
+  config: ConfigCorreo,
+  para: string[],
+  asunto: string,
+  lineas: string[],
+  conCopia = false,
+): Correo {
+  const cco = conCopia && !para.includes(config.raon) ? [config.raon] : [];
+  const html = lineas
+    .map((linea) =>
+      /^https?:\/\//.test(linea)
+        ? `<p><a href="${escapar(linea)}">${escapar(linea)}</a></p>`
+        : linea
+          ? `<p>${escapar(linea)}</p>`
+          : "",
+    )
+    .join("\n");
+  const originales = [...para, ...cco].join(", ");
+  return {
+    desde: config.desde,
+    responderA: config.raon,
+    para: config.emailPrueba ? [config.emailPrueba] : para,
+    cco: config.emailPrueba ? [] : cco,
+    asunto: (config.emailPrueba ? `[PRUEBA → ${originales}] ` : "") + asunto,
+    texto: lineas.join("\n"),
+    html,
+  };
+}
+
+function enlace(config: ConfigCorreo, dominio: Dominio) {
+  return `${config.chequeoUrl.replace(/\/$/, "")}/d/${encodeURIComponent(dominio.dominio)}`;
+}
+
+function prioridades(informe?: Informe) {
+  return (
+    informe?.prioridades.map((id) => {
+      const control = informe.hallazgos.find((hallazgo) => hallazgo.id === id);
+      return control?.queHacer
+        ? `${TITULOS[id]}: ${control.queHacer}`
+        : TITULOS[id];
+    }) ?? []
+  );
+}
+
+function datosAlerta(
+  { alerta, dominio, informe }: DetalleAlerta,
+  config: ConfigCorreo,
+) {
+  const control = informe?.hallazgos.find(({ id }) => id === alerta.control);
+  const parecido = alerta.tipo === "parecido_nuevo";
+  return [
+    dominio.dominio,
+    alerta.mensaje,
+    ...(control
+      ? [
+          ESTADOS[control.estado],
+          ...(alerta.mensaje.includes(control.resumen)
+            ? []
+            : [control.resumen]),
+          ...(control.queHacer ? [control.queHacer] : []),
+        ]
+      : []),
+    ...(parecido
+      ? [
+          "El nombre se parece al de tu dominio. Verificá el remitente y la dirección antes de abrir enlaces o compartir datos.",
+        ]
+      : []),
+    enlace(config, dominio),
+  ];
+}
+
+export function correoAlertas(
+  cliente: Cliente,
+  detalles: DetalleAlerta[],
+  config: ConfigCorreo,
+) {
+  const { alerta, dominio } = detalles[0];
+  const titulo = alerta.control ? TITULOS[alerta.control] : "Dominio parecido";
+  const asunto =
+    detalles.length === 1
+      ? sustituir("Cambio en la seguridad de {dominio}: {titulo}", {
+          dominio: dominio.dominio,
+          titulo,
+        })
+      : `Cambios en la seguridad de tus dominios (${detalles.length})`;
+  return correo(
+    config,
+    cliente.emailsAviso,
+    asunto,
+    [
+      `Hola, ${cliente.contacto}.`,
+      "",
+      ...detalles.flatMap((detalle) => [...datosAlerta(detalle, config), ""]),
+      CIERRE,
+    ],
+    true,
+  );
+}
+
+export function avisoRaon(
+  cliente: Cliente,
+  detalle: DetalleAlerta,
+  config: ConfigCorreo,
+) {
+  const { alerta, dominio } = detalle;
+  return correo(
+    config,
+    [config.raon],
+    `[Vigilancia] ${cliente.nombre} — ${dominio.dominio}: ${alerta.mensaje}`,
+    datosAlerta(detalle, config),
+  );
+}
+
+export function bienvenida(
+  cliente: Cliente,
+  { dominio, informe }: DetalleAlerta,
+  config: ConfigCorreo,
+) {
+  const asunto = `Empezamos a vigilar ${dominio.dominio}`;
+  const acciones = prioridades(informe);
+  return correo(config, cliente.emailsAviso, asunto, [
+    `Hola, ${cliente.contacto}.`,
+    "",
+    asunto + ".",
+    `Estado actual: ${ESTADOS[informe?.general ?? "sin_datos"]}.`,
+    "Lo que arreglaría ya",
+    ...(acciones.length
+      ? acciones
+      : ["Por ahora no hay arreglos prioritarios."]),
+    "",
+    "Vas a recibir avisos cuando algo cambie y un informe por mes.",
+    enlace(config, dominio),
+  ]);
+}
+
+export interface ResumenDominio {
+  dominio: Dominio;
+  ultimo?: Informe;
+  revisiones: Revision[];
+  alertas: Alerta[];
+  parecidos: Parecido[];
+}
+
+export function correoInforme(
+  cliente: Cliente,
+  mes: string,
+  dominios: ResumenDominio[],
+  config: ConfigCorreo,
+) {
+  const nombre = nombreMes(mes);
+  const asunto = `Informe de vigilancia — ${nombre} de ${mes.slice(0, 4)}`;
+  const lineas = [`Hola, ${cliente.contacto}.`, ""];
+  for (const { dominio, ultimo, revisiones, alertas, parecidos } of dominios) {
+    const cambios = alertas.filter(
+      ({ tipo }) => tipo !== "mejoro" && tipo !== "renovado",
+    ).length;
+    const arreglos = alertas.filter(
+      ({ tipo }) => tipo === "mejoro" || tipo === "renovado",
+    ).length;
+    const vence = ultimo?.hallazgos.find(({ id }) => id === "certificado")
+      ?.datos.venceEl;
+    lineas.push(
+      `En ${nombre} revisamos ${dominio.dominio} ${revisiones.length} ${revisiones.length === 1 ? "vez" : "veces"}. Cambios: ${cambios}. Arreglos y renovaciones: ${arreglos}.`,
+      `Estado actual: ${ESTADOS[ultimo?.general ?? "sin_datos"]}.`,
+      ...Object.entries(TITULOS).map(
+        ([id, titulo]) =>
+          `${titulo}: ${ESTADOS[ultimo?.hallazgos.find((control) => control.id === id)?.estado ?? "sin_datos"]}`,
+      ),
+      `Vencimiento del certificado: ${typeof vence === "string" ? fechaCorta(vence) : "Sin datos"}.`,
+      "Lo que arreglaría este mes",
+      ...(prioridades(ultimo).length
+        ? prioridades(ultimo)
+        : ["Por ahora no hay arreglos prioritarios."]),
+      "Lo que pasó en el mes",
+    );
+    const eventos = [
+      ...alertas.map((alerta) => {
+        const fecha = alerta.enviadaEl ?? alerta.creadaEl;
+        return `${fechaCorta(fecha)} · ${alerta.mensaje}`;
+      }),
+      ...parecidos.flatMap((parecido) => [
+        ...(parecido.lineaBase
+          ? [`Ya existía un dominio parecido: ${parecido.candidato}.`]
+          : []),
+        ...(parecido.caidoEl
+          ? [
+              `${fechaCorta(parecido.caidoEl)} · El dominio parecido ${parecido.candidato} dejó de aparecer en DNS.`,
+            ]
+          : []),
+      ]),
+    ];
+    lineas.push(
+      ...(eventos.length ? eventos : ["Sin novedades."]),
+      enlace(config, dominio),
+      "",
+    );
+  }
+  return correo(config, cliente.emailsAviso, asunto, [...lineas, CIERRE]);
+}
