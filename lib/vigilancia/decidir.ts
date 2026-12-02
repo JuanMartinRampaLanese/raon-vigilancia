@@ -1,4 +1,4 @@
-import { compararInformes } from "@/lib/chequeo/informe";
+import { compararInformes } from "@/lib/chequeo/informe/comparar-informes";
 import type { IdControl, Informe } from "@/lib/chequeo/modelo";
 import type { Alerta, AlertaNueva, Dominio } from "@/lib/modelo";
 import { fusionarReferencia } from "./referencia";

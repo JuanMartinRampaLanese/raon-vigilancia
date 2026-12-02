@@ -49,6 +49,39 @@ const consultaBien: ConsultarDominio = async () => ({
 });
 
 describe("Tareas con almacén, red y envío falsos", () => {
+  it("el informe de diciembre solo incluye líneas base detectadas en diciembre, por dominio", async () => {
+    const nuevo = { ...dominio, id: "nuevo", dominio: "nuevo.example" };
+    const servicios = entorno([dominio, nuevo]);
+    await servicios.almacen.actualizar(({ parecidos }) => {
+      for (const [dominioId, candidato, fecha] of [
+        [dominio.id, "estudoo.example", "2026-11-09T12:00:00Z"],
+        [nuevo.id, "nuevvo.example", "2026-12-09T12:00:00Z"],
+      ])
+        parecidos.push({
+          id: candidato,
+          dominioId,
+          candidato,
+          detectadoEl: fecha,
+          ultimoVistoEl: fecha,
+          tecnica: "repeticion",
+          tieneWeb: false,
+          tieneMx: false,
+          riesgo: "bajo",
+          estado: "activo",
+          lineaBase: true,
+        });
+    });
+    servicios.cambiarFecha("2026-12-01T11:00:00Z");
+    await informeMensual(servicios);
+    expect(servicios.enviar.mock.calls[0][0].texto).toContain(
+      "Ya existían\nestudoo.example",
+    );
+    servicios.cambiarFecha("2027-01-01T11:00:00Z");
+    await informeMensual(servicios);
+    const diciembre = servicios.enviar.mock.calls[1][0].texto;
+    expect(diciembre).not.toContain("estudoo.example");
+    expect(diciembre).toContain("Ya existían\nnuevvo.example");
+  });
   it("repetir o solapar corridas no duplica revisiones ni envíos", async () => {
     const servicios = entorno();
     const consultar = vi.fn(consultaBien);

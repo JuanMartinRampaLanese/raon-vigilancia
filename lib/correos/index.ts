@@ -214,20 +214,60 @@ export interface ResumenDominio {
   parecidos: Parecido[];
 }
 
+export function resumirDominio(
+  datos: DatosAlmacen,
+  dominio: Dominio,
+  mes: string,
+): ResumenDominio {
+  const enMes = (fecha: string) => hoy(fecha).slice(0, 7) === mes;
+  const revisiones = datos.revisiones.filter(
+    ({ dominioId }) => dominioId === dominio.id,
+  );
+  const ultima = revisiones.reduce<Revision | undefined>(
+    (anterior, actual) =>
+      !anterior || actual.fecha >= anterior.fecha ? actual : anterior,
+    undefined,
+  );
+  return {
+    dominio,
+    ultimo: ultima?.informe,
+    revisiones: revisiones.filter(({ fecha }) => enMes(fecha)),
+    alertas: datos.alertas.filter(
+      (alerta) =>
+        alerta.dominioId === dominio.id &&
+        alerta.tipo !== "bienvenida" &&
+        ["enviada", "confirmada", "registrada"].includes(alerta.estado) &&
+        enMes(
+          alerta.tipo === "parecido_nuevo"
+            ? alerta.creadaEl
+            : (alerta.enviadaEl ?? alerta.creadaEl),
+        ),
+    ),
+    parecidos: datos.parecidos
+      .filter(({ dominioId }) => dominioId === dominio.id)
+      .map((parecido) => ({
+        ...parecido,
+        lineaBase: parecido.lineaBase && enMes(parecido.detectadoEl),
+        caidoEl:
+          parecido.caidoEl && enMes(parecido.caidoEl)
+            ? parecido.caidoEl
+            : undefined,
+      }))
+      .filter(({ lineaBase, caidoEl }) => lineaBase || caidoEl),
+  };
+}
+
 function balance(cambios: number, arreglos: number) {
+  if (!cambios && !arreglos) return "No hubo cambios.";
   const resumen =
-    cambios === 0
-      ? "No hubo cambios"
-      : cambios === 1
-        ? "Hubo un cambio"
-        : `Hubo ${cambios} cambios`;
-  const cierre =
-    arreglos === 0
-      ? "no hizo falta arreglar nada"
-      : arreglos === 1
-        ? "se arregló 1"
-        : `se arreglaron ${arreglos}`;
-  return `${resumen} y ${cierre}.`;
+    cambios === 1
+      ? "Hubo un cambio para revisar"
+      : `Hubo ${cambios} cambios para revisar`;
+  if (!arreglos) return resumen + ".";
+  const mejoras = arreglos === 1 ? "una mejora" : `${arreglos} mejoras`;
+  return cambios
+    ? `${resumen} y ${mejoras}.`
+    : `No hubo cambios para revisar y hubo ${mejoras}.`;
 }
 
 export function correoInforme(
@@ -242,7 +282,7 @@ export function correoInforme(
   for (const { dominio, ultimo, revisiones, alertas, parecidos } of dominios) {
     const dias = new Set(revisiones.map(({ fecha }) => hoy(fecha))).size;
     const cambios = alertas.filter(
-      ({ tipo }) => tipo !== "mejoro" && tipo !== "renovado",
+      ({ tipo }) => tipo === "empeoro" || tipo === "cambio",
     ).length;
     const arreglos = alertas.filter(
       ({ tipo }) => tipo === "mejoro" || tipo === "renovado",
@@ -290,3 +330,4 @@ export function correoInforme(
   }
   return correo(config, cliente.emailsAviso, asunto, [...lineas, CIERRE]);
 }
+import type { DatosAlmacen } from "@/lib/almacen";

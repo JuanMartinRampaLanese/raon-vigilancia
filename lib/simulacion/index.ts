@@ -1,11 +1,13 @@
 import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { z } from "zod";
+import type { DatosAlmacen } from "@/lib/almacen";
 import { almacenMemoria } from "@/lib/almacen/memoria";
 import { armarInforme, ErrorInforme } from "@/lib/chequeo/informe";
 import type { DatosCrudos } from "@/lib/chequeo/modelo";
 import type { Correo } from "@/lib/correos";
-import { hora as horaMontevideo, hoy } from "@/lib/fechas";
+import { hora as horaMontevideo, hoy, sumarDias } from "@/lib/fechas";
+import { CONFIG_DEMO } from "@/lib/demo/modelo";
 import { informeMensual } from "@/lib/tareas/informe-mensual";
 import { parecidos } from "@/lib/tareas/parecidos";
 import { revisar } from "@/lib/tareas/revisar";
@@ -148,18 +150,81 @@ function instante(fecha: Date, horaLocal: string) {
   return new Date(local.toISOString().slice(0, 19) + zona);
 }
 
+export interface CorreoSimulado {
+  fecha: string;
+  clave: string;
+  correo: Correo;
+}
+
+export function informeDeEjemplo(
+  base: DatosCrudos,
+  dominio: string,
+  fecha: Date,
+  cambios: unknown[] = [],
+) {
+  const crudos = JSON.parse(
+    JSON.stringify(base).replaceAll(base.dominio, () => dominio),
+  ) as unknown;
+  const editados = cambios.reduce<unknown>(
+    (datos, cambio) => fusionar(datos, cambio),
+    crudos,
+  );
+  const datos = datosCrudos.parse(editados);
+  return armarInforme(
+    datos,
+    { dominio, dominioMostrado: dominio, organizacional: dominio },
+    fecha,
+    0,
+  );
+}
+
 export async function simularEscenario(ruta: string) {
   const escenario = escenarioSchema.parse(await json(ruta));
   const raiz = resolve(dirname(ruta), "..");
-  const inicial = datosIniciales.parse(
+  return simularDatos(
+    escenario,
     await json(resolve(raiz, "clientes.json")),
-  );
-  const base = datosCrudos.parse(
     await json(resolve(raiz, "dominios", escenario.base)),
   );
-  const almacen = almacenMemoria(inicial);
-  let ahora = new Date(escenario.inicio + "T12:00:00Z");
-  const correos: { fecha: string; clave: string; correo: Correo }[] = [];
+}
+
+export async function simularDatos(
+  entrada: unknown,
+  clientes: unknown,
+  datosBase: unknown,
+  opciones: {
+    inicio?: string;
+    semilla?: DatosAlmacen;
+    omitirInforme?: boolean;
+    alDia?: (
+      fecha: string,
+      anterior: DatosAlmacen,
+      actual: DatosAlmacen,
+      correos: CorreoSimulado[],
+      errores: string[],
+    ) => void;
+  } = {},
+) {
+  const escenario = escenarioSchema.parse(entrada);
+  const inicioEscenario = opciones.inicio ?? escenario.inicio;
+  const diasDesplazados =
+    (Date.parse(inicioEscenario) - Date.parse(escenario.inicio)) / 86_400_000;
+  const trasladar = (valor: unknown): unknown =>
+    JSON.parse(
+      JSON.stringify(valor).replace(
+        /\b\d{4}-\d{2}-\d{2}(?=T\d{2}:)/g,
+        (fecha) => sumarDias(fecha, diasDesplazados),
+      ),
+    );
+  const inicial = datosIniciales.parse(clientes);
+  if (opciones.inicio)
+    inicial.clientes.forEach((cliente) => {
+      cliente.altaEl = sumarDias(cliente.altaEl, diasDesplazados);
+    });
+  const base = datosCrudos.parse(trasladar(datosBase));
+  const almacen = almacenMemoria(opciones.semilla ?? inicial);
+  let ahora = new Date(inicioEscenario + "T12:00:00Z");
+  const correos: CorreoSimulado[] = [];
   const servicios: Servicios = {
     almacen,
     reloj: { ahora: () => ahora, esperar: () => () => {} },
@@ -169,14 +234,10 @@ export async function simularEscenario(ruta: string) {
         return clave;
       },
     },
-    correo: {
-      desde: "vigilancia@raon.example",
-      raon: "contacto@raon.example",
-      chequeoUrl: "https://chequeo.example",
-    },
+    correo: CONFIG_DEMO,
   };
   const dias = [];
-  const fechas = new Date(escenario.inicio + "T12:00:00Z");
+  const fechas = new Date(inicioEscenario + "T12:00:00Z");
   for (let dia = 1; dia <= escenario.dias; dia++) {
     const inicio = await almacen.leer();
     const correosAntes = correos.length;
@@ -229,32 +290,15 @@ export async function simularEscenario(ruta: string) {
       );
       await revisar({
         ...servicios,
-        maxDominios: 6,
+        maxDominios: CONFIG_DEMO.dominiosPorCorrida,
         async consultar(dominio, fecha) {
-          // El motor normaliza dominios públicos. El simulador solo admite el sufijo reservado .example.
-          const crudos = JSON.parse(
-            JSON.stringify(base).replaceAll(base.dominio, dominio.dominio),
-          ) as unknown;
           const editados = [...cambios, ...puntuales]
             .filter((cambio) => cambio.dominio === dominio.id)
-            .reduce<unknown>(
-              (datos, cambio) => fusionar(datos, cambio.datos),
-              crudos,
-            );
+            .map((cambio) => trasladar(cambio.datos));
           try {
-            const datos = datosCrudos.parse(editados);
             return {
               tipo: "informe",
-              informe: armarInforme(
-                datos,
-                {
-                  dominio: dominio.dominio,
-                  dominioMostrado: dominio.dominio,
-                  organizacional: dominio.dominio,
-                },
-                fecha,
-                0,
-              ),
+              informe: informeDeEjemplo(base, dominio.dominio, fecha, editados),
             };
           } catch (error) {
             if (error instanceof ErrorInforme) return { tipo: "no_se_pudo" };
@@ -284,6 +328,7 @@ export async function simularEscenario(ruta: string) {
         .map(({ id }) => id),
     );
     const envios = correos.slice(correosAntes);
+    opciones.alDia?.(fechaDia, inicio, fin, envios, []);
     dias.push({
       dia,
       fecha: hoy(ahora),
@@ -327,6 +372,6 @@ export async function simularEscenario(ruta: string) {
     fechas.setUTCDate(fechas.getUTCDate() + 1);
   }
   ahora = instante(fechas, "08:00");
-  await informeMensual(servicios);
+  if (!opciones.omitirInforme) await informeMensual(servicios);
   return { dias, correos, datos: await almacen.leer() };
 }

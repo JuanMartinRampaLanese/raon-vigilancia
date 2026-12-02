@@ -1,6 +1,6 @@
 Hola, Lucía Prado.
 
-En noviembre revisamos clinica.example durante 30 días. Hubo un cambio y se arregló 1.
+En noviembre revisamos clinica.example durante 30 días. Hubo un cambio para revisar y una mejora.
 Estado actual: ✕ Riesgo.
 Quién puede mandar mails con tu dominio (SPF): ✓ Bien
 Firma de tus mails (DKIM): ✓ Bien
@@ -17,7 +17,7 @@ Lo que pasó en el mes
 24/11/2026 · Cambió la fecha de vencimiento del certificado.
 https://chequeo.example/d/clinica.example
 
-En noviembre revisamos turnos.example durante 30 días. Hubo 2 cambios y se arregló 1.
+En noviembre revisamos turnos.example durante 30 días. Hubo 2 cambios para revisar y una mejora.
 Estado actual: ✓ Bien.
 Quién puede mandar mails con tu dominio (SPF): ✓ Bien
 Firma de tus mails (DKIM): ✓ Bien

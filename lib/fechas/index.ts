@@ -38,3 +38,9 @@ export function nombreMes(mes: string) {
     .format(new Date(mes + "-15T12:00:00Z"))
     .toLocaleLowerCase("es-UY");
 }
+
+export function sumarDias(fecha: string, dias: number) {
+  const ancla = new Date(fecha.slice(0, 10) + "T12:00:00Z");
+  ancla.setUTCDate(ancla.getUTCDate() + dias);
+  return ancla.toISOString().slice(0, 10);
+}

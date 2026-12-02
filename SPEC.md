@@ -242,11 +242,11 @@ Mensajes (`mensaje`) en español simple, armados con el `titulo` del control y l
 
 ## 12. Pantallas (solo RAON)
 - `/` — Landing de 3 líneas: qué hace y botón **«Ver la demo»**. En producción, si no hay sesión, va a `/entrar`.
-- `/panel` — Una fila por cliente: nombre, dominios con su estado general (ícono + texto), alertas sin resolver, última revisión, próximo informe. Arriba: cantidad de clientes, dominios vigilados, alertas de la semana.
+- `/panel` — Una fila por cliente: nombre, dominios con su estado general (ícono + texto), avisos para RAON sin resolver («2 pendientes» / «Nada pendiente»), última revisión, próximo informe. Arriba: cantidad de clientes, dominios vigilados, alertas de la semana.
 - `/clientes/nuevo` — Nombre, contacto, mails de aviso (1 a 3), teléfono y consentimiento de WhatsApp, dominios (normalizados con el motor; si `normalizar` da error, se muestra su mensaje). Al guardar, el dominio queda para revisar en la próxima corrida y se ofrece «Revisar ahora».
 - `/clientes/[id]` — Datos editables, dominios y, por dominio: la **línea de tiempo** de los últimos 30 días, el último informe (las 7 tarjetas del motor, en modo lectura), alertas, parecidos (con «Es nuestro» e «Ignorar»), envíos. Acciones: «Revisar ahora», «Pausar», «Reanudar», «Mandar el informe del mes», «Borrar cliente» (con confirmación escrita del nombre; borra todo lo del cliente).
 - `/alertas` — Todas las alertas con filtros (tipo, destino, estado, cliente) y acción «Marcar como resuelta» para las de RAON.
-- `/simular` (solo modo demo) — Botón **«Avanzar un día»** que aplica el siguiente día del escenario de ejemplo y muestra qué alertas y mails se generarían. «Volver al inicio» reinicia la demo.
+- `/simular` (solo modo demo) — La demo carga en el **día 30 de 30** (la historia termina hoy). «Repetir el mes desde el día 1» la deja en el día 0, sin revisiones, alertas, parecidos ni envíos. **«Avanzar un día»** aplica el día siguiente del escenario, con las mismas fechas que la historia cargada, y muestra qué alertas y mails se generaron; en el día 30 queda deshabilitado con el texto «Terminó el mes de ejemplo». El escenario nunca se aplica encima de la historia. «Volver al inicio» restaura la demo como al cargarla.
 - `/configuracion` — Remitente, mail de RAON, horario de envío, `DOMINIOS_POR_CORRIDA` (solo lectura) y estado de las tareas programadas (última corrida, dominios revisados, errores).
 - `/entrar` (Fase 3) — Enlace mágico; solo entran los mails de la tabla `administradores`.
 
@@ -354,19 +354,24 @@ En español:
 - [x] Parecidos (sección 9): si la etiqueta tiene 4 letras o menos, no generar `omision` (salen nombres de 3 letras como `ron.com` o `ran.uy`, que ya existen y no tienen relación). Test con `raon.uy`
 
 #### Correcciones de la revisión (2026-12-02, segunda vuelta)
-- [ ] Informe mensual (sección 11, puntos 1 y 3): la frase del resumen sigue la tabla de la sección 11. Hoy dice «Hubo 3 cambios y no hizo falta arreglar nada» con el DMARC en ⚠ Revisar, y cuenta el parecido nuevo como cambio. «Ya existían» solo en el primer informe del dominio (hoy se repetiría todos los meses). Esperados de noviembre: estudio.example «Hubo 2 cambios para revisar.», nomina.example «Hubo un cambio para revisar.», inmuebles.example «No hubo cambios para revisar y hubo una mejora.», clinica.example «Hubo un cambio para revisar y una mejora.», turnos.example «Hubo 2 cambios para revisar y una mejora.». Actualizar a mano los tres `esperado/informe-2026-11-*.txt`. Tests: la frase con los cuatro casos de la tabla (con uno y con varios) y un informe de diciembre que no repite los parecidos que ya existían
+- [x] Informe mensual (sección 11, puntos 1 y 3): la frase del resumen sigue la tabla de la sección 11. Hoy dice «Hubo 3 cambios y no hizo falta arreglar nada» con el DMARC en ⚠ Revisar, y cuenta el parecido nuevo como cambio. «Ya existían» solo en el primer informe del dominio (hoy se repetiría todos los meses). Esperados de noviembre: estudio.example «Hubo 2 cambios para revisar.», nomina.example «Hubo un cambio para revisar.», inmuebles.example «No hubo cambios para revisar y hubo una mejora.», clinica.example «Hubo un cambio para revisar y una mejora.», turnos.example «Hubo 2 cambios para revisar y una mejora.». Actualizar a mano los tres `esperado/informe-2026-11-*.txt`. Tests: la frase con los cuatro casos de la tabla (con uno y con varios) y un informe de diciembre que no repite los parecidos que ya existían
 
 ### Fase 2 — Panel y demo (sin backend)
-- [ ] Landing con «Ver la demo»
-- [ ] `/panel`, `/clientes/nuevo`, `/clientes/[id]` con línea de tiempo, último informe, alertas, parecidos y envíos
-- [ ] `/alertas` con filtros
-- [ ] `/simular` con «Avanzar un día» y vista de los mails que saldrían
-- [ ] `/configuracion` (en demo, solo lectura)
-- [ ] Almacén local en `localStorage` y demo con 30 días de historia relativos a hoy (sección 13)
-- [ ] Diseño de la sección 12, revisado a 390 px y 1440 px
-- [ ] CSP con nonce, `noindex` y encabezados de seguridad
-- [ ] Tests de la lógica nueva (almacén local con `localStorage` falso, línea de tiempo, filtros, simulación)
-- [ ] Instrucciones de deploy de la demo en Vercel en el README
+- [x] Landing con «Ver la demo»
+- [x] `/panel`, `/clientes/nuevo`, `/clientes/[id]` con línea de tiempo, último informe, alertas, parecidos y envíos
+- [x] `/alertas` con filtros
+- [x] `/simular` con «Avanzar un día» y vista de los mails que saldrían
+- [x] `/configuracion` (en demo, solo lectura)
+- [x] Almacén local en `localStorage` y demo con 30 días de historia relativos a hoy (sección 13)
+- [x] Diseño de la sección 12, revisado a 390 px y 1440 px
+- [x] CSP con nonce, `noindex` y encabezados de seguridad
+- [x] Tests de la lógica nueva (almacén local con `localStorage` falso, línea de tiempo, filtros, simulación)
+- [x] Instrucciones de deploy de la demo en Vercel en el README
+
+#### Correcciones de la revisión de la Fase 2 (2026-12-02)
+- [ ] Simulación (sección 12): hoy «Avanzar un día» vuelve a aplicar el escenario desde el día 1 encima de los 30 días ya cargados. El primer clic inventa mejoras y cambios en todos los dominios (DMARC, SPF, certificados) y el informe de diciembre los cuenta («No hubo cambios para revisar y hubo 2 mejoras» en nomina.example). Implementar lo que dice ahora la sección 12: carga en el día 30, «Repetir el mes desde el día 1» al día 0, avance con las mismas fechas de la historia y botón deshabilitado en el día 30. Test: después de «Repetir el mes desde el día 1» y 30 avances, la demo queda igual que al cargarla (estado de cada dominio, línea de tiempo y cantidad de alertas y envíos por tipo)
+- [ ] Panel (sección 12): la columna «Alertas abiertas» cuenta solo los avisos a RAON sin resolver, y al lado de clinica.example en Riesgo dice «Sin alertas». Pasa a «Avisos para RAON», con «2 pendientes» o «Nada pendiente»
+- [ ] Limpieza: sacar de `app/layout.tsx` las metaetiquetas `page-type` y `site-kind` y el `data-type="software"` (el SPEC no las pide); mover el `import type { DatosAlmacen }` al principio de `lib/correos/index.ts`; agregar `app/icon.svg` con el escudo de RAON (hoy `/favicon.ico` da 404 en la consola)
 
 ### Fase 3 — Supabase, mails reales y tareas programadas
 - [ ] Migraciones con todas las tablas, índices únicos, RLS y `es_admin()` (sección 14)
@@ -412,3 +417,15 @@ En español:
 - **Hecho.** Agregué la recuperación de envíos atascados a los 10 minutos y el estado `fallido` con aviso a RAON tras 5 errores. Las alertas de revisión y de parecidos usan UUID. El informe cuenta fechas distintas de Montevideo y muestra un resumen en lenguaje natural y un bloque de parecidos ordenado por nuevos, existentes y caídos. Actualicé a mano los tres textos esperados. Las etiquetas de hasta cuatro caracteres quedan sin variantes por omisión.
 - **Decisiones.** Un corte deja el intento en `enviando` porque el resultado del proveedor es incierto. Solo un error confirmado del canal cuenta hacia el límite de cinco. Cada reintento conserva la clave original, y una respuesta tardía solo se aplica a su propia reserva. Los parecidos nuevos se cuentan en el mes en que se detectaron. El test de la etiqueta corta usa `raon.example` para seguir la regla de datos inventados.
 - **Probar a mano.** Corré `npm run simular -- --escenario test-data/escenarios/noviembre.json` y verificá que los cinco dominios muestren 30 días y que el informe del estudio liste los parecidos en el orden indicado. Corré `npm run parecidos -- raon.uy --sin-red` y revisá que no se liste la técnica `omision`. Para reproducir el corte, el reintento y el aviso a RAON con el reloj falso, corré `npm test -- tests/tareas.test.ts`.
+
+### Fase 1 — Segunda vuelta de la revisión — 2026-12-02
+
+- **Hecho.** Ajusté las cuatro frases del resumen, sus singulares y plurales, y el recuento de cambios y mejoras. Actualicé a mano los tres informes esperados de noviembre y probé también el informe de diciembre.
+- **Decisiones.** El bloque «Ya existían» se incluye para cada dominio en el mes en que se detectó su línea base, independientemente de cuándo el cliente recibió un informe por otro dominio.
+- **Probar a mano.** Corré `npm run simular -- --escenario test-data/escenarios/noviembre.json`. En el informe del estudio, estudio.example tiene dos cambios para revisar y nomina.example tiene uno. Los parecidos se leen en su bloque.
+
+### Fase 2 — 2026-12-02
+
+- **Hecho.** Implementé la portada y las seis pantallas de la demo. El detalle de cliente muestra 30 cuadrados por dominio, marcas de alertas, el informe de siete controles, los parecidos y los envíos. Revisé las siete rutas en Chrome a 1440 y 390 px y confirmé que la línea de tiempo queda en una sola fila. Probé el alta, la revisión, la pausa, la vista previa y el envío simulado del informe, el avance con recarga, la resolución de alertas y el reinicio. Las siete rutas pasan la comprobación de CSP por pedido, `noindex` y encabezados. Pasaron lint, typecheck, 51 tests sin internet, build y format:check.
+- **Decisiones.** Reutilicé el escenario y el motor de la consola para generar el historial y los avances relativos a Montevideo. Las revisiones y los envíos de la demo usan datos inventados. El formulario solo usa una acción del propio sitio para validar y normalizar el dominio con el motor. El estado se valida con Zod antes de reutilizarlo desde `localStorage` y sigue en memoria si el navegador lo bloquea. El nombre escrito debe coincidir exactamente para la baja. Las instrucciones de Vercel están en el README.
+- **Probar a mano.** Entrá por «Ver la demo» y abrí Estudio Litoral en ambas anchuras. Contá los 30 cuadrados y abrí «Último informe» para ver los siete controles. Agregá un cliente con un dominio `.example`, hacé una revisión, previsualizá el informe y confirmá el envío simulado. En «Simular», avanzá y recargá para comprobar la persistencia. En «Alertas», filtrá por RAON y marcá un aviso como resuelto. «Volver al inicio» restaura los datos de ejemplo.

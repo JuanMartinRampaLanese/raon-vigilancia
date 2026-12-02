@@ -2,11 +2,11 @@
 
 Vigilamos tu dominio todos los días y te avisamos solo cuando algo cambia.
 
-La Fase 1 incluye el motor de vigilancia, el almacén en memoria y la simulación por consola. La simulación usa dominios inventados y muestra los correos que se generarían.
+La demo incluye el panel de vigilancia, tres clientes inventados y 30 días de historial. Podés probar una revisión, avanzar el escenario y ver los correos simulados. Los cambios de la demo se guardan en el navegador.
 
 ## Correr localmente
 
-Usá Node.js 24 y ejecutá `npm ci`. Con `npm run dev` podés arrancar la base de Next.js.
+Usá Node.js 24 y ejecutá `npm ci`. Corré `npm run dev`, abrí la dirección local que muestra Next.js y elegí **Ver la demo**.
 
 ```sh
 npm run simular -- --escenario test-data/escenarios/noviembre.json
@@ -14,6 +14,12 @@ npm run parecidos -- empresa.com.uy --sin-red
 ```
 
 El listado con `--sin-red` imprime las variantes. Sin esa opción, consulta únicamente DNS (NS, A, AAAA y MX).
+
+## Publicar la demo en Vercel
+
+1. Importá el repositorio como proyecto de Next.js en Vercel.
+2. En la configuración del proyecto, agregá `NEXT_PUBLIC_DEMO_MODE=true` en Production y Preview. La demo funciona con datos inventados y el motor incluido en el repositorio. [Variables de entorno en Vercel](https://vercel.com/docs/environment-variables)
+3. Desplegá el proyecto y verificá que **Ver la demo** abra el panel con tres clientes y cinco dominios. Probá avanzar un día y recargar la pantalla para comprobar que el navegador conserva el avance.
 
 ## Sincronizar el motor
 
@@ -27,7 +33,6 @@ Los dominios parecidos se verifican solo por DNS. Los datos de prueba usan nombr
 
 ## Próximas fases
 
-- Fase 2. Panel y demo.
 - Fase 3. Supabase, envío de correos y tareas programadas.
 - Fase 4. WhatsApp opcional y documentación de portfolio.
 

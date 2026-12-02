@@ -7,6 +7,50 @@ import type { Alerta } from "@/lib/modelo";
 import { ahora, cliente, control, dominio, informe } from "./datos";
 
 describe("Fechas y correo", () => {
+  it.each([
+    [0, 0, "No hubo cambios."],
+    [0, 1, "No hubo cambios para revisar y hubo una mejora."],
+    [0, 2, "No hubo cambios para revisar y hubo 2 mejoras."],
+    [1, 0, "Hubo un cambio para revisar."],
+    [3, 0, "Hubo 3 cambios para revisar."],
+    [1, 1, "Hubo un cambio para revisar y una mejora."],
+    [2, 3, "Hubo 2 cambios para revisar y 3 mejoras."],
+  ] as const)(
+    "describe %i cambios y %i mejoras sin contar parecidos",
+    (cambios, mejoras, frase) => {
+      const alerta = (tipo: Alerta["tipo"], id: number): Alerta => ({
+        id: String(id),
+        tipo,
+        dominioId: dominio.id,
+        mensaje: "Evento de prueba",
+        destino: "informe",
+        estado: "registrada",
+        creadaEl: ahora,
+      });
+      const alertas = [
+        ...Array.from({ length: cambios }, (_, i) =>
+          alerta(i ? "cambio" : "empeoro", i),
+        ),
+        ...Array.from({ length: mejoras }, (_, i) =>
+          alerta(i ? "mejoro" : "renovado", cambios + i),
+        ),
+        alerta("parecido_nuevo", cambios + mejoras),
+      ];
+      const correo = correoInforme(
+        cliente,
+        "2026-11",
+        [{ dominio, revisiones: [], alertas, parecidos: [] }],
+        {
+          desde: "envio@raon.example",
+          raon: "raon@raon.example",
+          chequeoUrl: "https://chequeo.example",
+        },
+      );
+      expect(correo.texto.split("\n")[2]).toBe(
+        `En noviembre revisamos estudio.example durante 0 días. ${frase}`,
+      );
+    },
+  );
   it("cuenta cada fecha de Montevideo una sola vez en el informe mensual", () => {
     const ultimo = informe([control("dmarc")]);
     const revisiones = [
@@ -31,7 +75,7 @@ describe("Fechas y correo", () => {
       },
     );
     expect(correo.texto).toContain(
-      "En noviembre revisamos estudio.example durante 2 días. No hubo cambios y no hizo falta arreglar nada.",
+      "En noviembre revisamos estudio.example durante 2 días. No hubo cambios.",
     );
     expect(correo.texto).not.toContain("Dominios parecidos");
   });

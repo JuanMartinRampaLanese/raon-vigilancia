@@ -1,6 +1,6 @@
 Hola, Mara Figueroa.
 
-En noviembre revisamos estudio.example durante 30 días. Hubo 3 cambios y no hizo falta arreglar nada.
+En noviembre revisamos estudio.example durante 30 días. Hubo 2 cambios para revisar.
 Estado actual: ⚠ Revisar.
 Quién puede mandar mails con tu dominio (SPF): ✓ Bien
 Firma de tus mails (DKIM): ✓ Bien
@@ -26,7 +26,7 @@ Dejaron de aparecer en DNS
 12/11/2026 · esttudio.example
 https://chequeo.example/d/estudio.example
 
-En noviembre revisamos nomina.example durante 30 días. Hubo 2 cambios y no hizo falta arreglar nada.
+En noviembre revisamos nomina.example durante 30 días. Hubo un cambio para revisar.
 Estado actual: ⚠ Revisar.
 Quién puede mandar mails con tu dominio (SPF): ✓ Bien
 Firma de tus mails (DKIM): ✓ Bien

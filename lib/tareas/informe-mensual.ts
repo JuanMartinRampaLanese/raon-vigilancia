@@ -1,51 +1,7 @@
-import type { DatosAlmacen } from "@/lib/almacen";
-import { correoInforme, type ResumenDominio } from "@/lib/correos";
+import { correoInforme, resumirDominio } from "@/lib/correos";
 import { horarioCliente, hoy, mesAnterior } from "@/lib/fechas";
-import type { Dominio } from "@/lib/modelo";
 import { despachar, encolar, envioDisponible, type Servicios } from "./envios";
 import { plazo } from "./plazo";
-
-function resumen(
-  datos: DatosAlmacen,
-  dominio: Dominio,
-  mes: string,
-  primerInforme: boolean,
-): ResumenDominio {
-  const enMes = (fecha: string) => hoy(fecha).slice(0, 7) === mes;
-  const revisiones = datos.revisiones
-    .filter(({ dominioId }) => dominioId === dominio.id)
-    .sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0));
-  return {
-    dominio,
-    ultimo: revisiones.at(-1)?.informe,
-    revisiones: revisiones.filter(({ fecha }) => enMes(fecha)),
-    alertas: datos.alertas.filter(
-      (alerta) =>
-        alerta.dominioId === dominio.id &&
-        alerta.tipo !== "bienvenida" &&
-        ["enviada", "confirmada", "registrada"].includes(alerta.estado) &&
-        enMes(
-          alerta.tipo === "parecido_nuevo"
-            ? alerta.creadaEl
-            : (alerta.enviadaEl ?? alerta.creadaEl),
-        ),
-    ),
-    parecidos: datos.parecidos
-      .filter(({ dominioId }) => dominioId === dominio.id)
-      .map((parecido) => ({
-        ...parecido,
-        lineaBase:
-          primerInforme &&
-          parecido.lineaBase &&
-          hoy(parecido.detectadoEl).slice(0, 7) <= mes,
-        caidoEl:
-          parecido.caidoEl && enMes(parecido.caidoEl)
-            ? parecido.caidoEl
-            : undefined,
-      }))
-      .filter(({ lineaBase, caidoEl }) => lineaBase || caidoEl),
-  };
-}
 
 export async function informeMensual(servicios: Servicios) {
   const ahora = servicios.reloj.ahora();
@@ -79,15 +35,9 @@ export async function informeMensual(servicios: Servicios) {
         )
         .slice(0, 5 - pendientes.length);
       for (const cliente of clientes) {
-        const primero = !datos.envios.some(
-          (envio) =>
-            envio.clienteId === cliente.id &&
-            envio.tipo === "informe_mensual" &&
-            envio.estado === "enviado",
-        );
         const dominios = datos.dominios
           .filter(({ clienteId }) => clienteId === cliente.id)
-          .map((dominio) => resumen(datos, dominio, mes, primero));
+          .map((dominio) => resumirDominio(datos, dominio, mes));
         encolar(datos, {
           clave: `informe:${cliente.id}:${mes}`,
           cliente,
