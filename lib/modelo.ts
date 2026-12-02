@@ -57,6 +57,7 @@ export interface Alerta {
   estado: EstadoAlerta;
   creadaEl: string;
   enviadaEl?: string;
+  resuelta?: boolean;
 }
 
 export type AlertaNueva = Omit<Alerta, "id" | "dominioId" | "revisionId">;
@@ -87,6 +88,7 @@ export interface Envio {
   asunto: string;
   estado: "enviando" | "enviado" | "error" | "en_espera" | "fallido";
   ultimoIntentoEl?: string;
+  primerIntentoEl?: string;
   erroresSeguidos?: number;
   error?: string;
   idProveedor?: string;

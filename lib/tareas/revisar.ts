@@ -158,13 +158,16 @@ function aplicar(
 }
 
 export async function revisar(
-  servicios: Servicios & { consultar: ConsultarDominio; maxDominios?: number },
+  servicios: Servicios & {
+    consultar: ConsultarDominio;
+    maxDominios?: number;
+    dominioId?: string;
+  },
 ) {
   const ahora = servicios.reloj.ahora();
   const fecha = ahora.toISOString();
-  const limite = plazo(servicios.reloj, 25_000);
+  const limite = plazo(servicios.reloj, 25_000, servicios.signal);
   const errores: string[] = [];
-  const revisados: string[] = [];
   try {
     const { clientes, dominios, intentosRevision } =
       await servicios.almacen.leer();
@@ -174,12 +177,17 @@ export async function revisar(
     const elegibles = dominios
       .filter((dominio) => {
         if (!dominio.activo || !activos.has(dominio.clienteId)) return false;
+        if (servicios.dominioId && dominio.id !== servicios.dominioId)
+          return false;
         if (intentosRevision[dominio.id]?.ultimaCorridaEl === fecha)
           return false;
         const ultima = dominio.ultimaRevisionEl;
         if (dominio.confirmarPendiente && ultima)
           return +ahora - Date.parse(ultima) >= 30 * 60_000;
-        return hora(ahora) >= "06:00" && (!ultima || hoy(ultima) < hoy(ahora));
+        return (
+          Boolean(servicios.dominioId) ||
+          (hora(ahora) >= "06:00" && (!ultima || hoy(ultima) < hoy(ahora)))
+        );
       })
       .sort((a, b) => {
         const primera = a.ultimaRevisionEl ?? "";
@@ -199,17 +207,26 @@ export async function revisar(
         }
       }),
     );
-    await servicios.almacen.actualizar((datos) => {
+    const revisados = await servicios.almacen.actualizar((datos) => {
+      const completados: string[] = [];
       for (const [indice, dominio] of elegibles.entries()) {
         const resultado = resultados[indice];
         if (!resultado) continue;
         aplicar(datos, dominio, resultado, fecha);
-        if (resultado.tipo === "informe") revisados.push(dominio.id);
+        if (
+          resultado.tipo === "informe" &&
+          datos.revisiones.some(({ id }) => id === `${dominio.id}:${fecha}`)
+        )
+          completados.push(dominio.id);
       }
+      return completados;
     });
     await encolarAlertas(servicios);
     await limite.correr((signal) => despachar(servicios, signal));
-    return { revisados, errores };
+    const fallos = resultados.filter(
+      (resultado) => !resultado || resultado.tipo === "no_se_pudo",
+    ).length;
+    return { revisados, errores, fallos };
   } finally {
     limite.terminar();
   }

@@ -207,7 +207,7 @@ function FormularioCliente({
 }
 
 export function NuevoCliente() {
-  const { operar } = useDemo();
+  const { operar, ejecutar, configuracion } = useDemo();
   const router = useRouter();
   return (
     <>
@@ -219,6 +219,17 @@ export function NuevoCliente() {
       <Caja titulo="Datos del cliente">
         <FormularioCliente
           guardar={async (contacto, entradas) => {
+            if (configuracion) {
+              const resultado = await ejecutar({
+                tipo: "alta",
+                contacto,
+                dominios: entradas,
+              });
+              if (!resultado?.id)
+                return resultado?.error ?? "No pudimos guardar el cliente.";
+              router.push(`/clientes/${resultado.id}`);
+              return;
+            }
             const respuesta = await normalizarDominios(entradas);
             if ("error" in respuesta) return respuesta.error;
             const resultado = await operar((almacen) =>
@@ -299,7 +310,8 @@ const estadoEnvio = {
 };
 
 function SeguimientoDominio({ dominio }: { dominio: Dominio }) {
-  const { estado, operar, listo, ocupado, muestra } = useDemo();
+  const { estado, operar, listo, ocupado, muestra, ejecutar, configuracion } =
+    useDemo();
   const datos = estado.datos;
   const [mensaje, setMensaje] = useState("");
   const ultima = ultimaRevision(datos.revisiones, dominio.id);
@@ -328,6 +340,11 @@ function SeguimientoDominio({ dominio }: { dominio: Dominio }) {
   );
 
   async function revisarAhora() {
+    if (configuracion) {
+      const resultado = await ejecutar({ tipo: "revisar", id: dominio.id });
+      setMensaje(resultado?.mensaje ?? "");
+      return;
+    }
     const ejemplo = ultima?.informe ?? muestra;
     if (!ejemplo) {
       setMensaje("No hay una muestra de revisión disponible en la demo.");
@@ -366,12 +383,20 @@ function SeguimientoDominio({ dominio }: { dominio: Dominio }) {
             type="button"
             disabled={ocupado || !listo}
             onClick={() =>
-              operar((almacen) =>
-                almacen.actualizar(({ dominios }) => {
-                  const actual = dominios.find(({ id }) => id === dominio.id);
-                  if (actual) actual.activo = !actual.activo;
-                }),
-              )
+              configuracion
+                ? ejecutar({
+                    tipo: "pausa",
+                    id: dominio.id,
+                    activo: !dominio.activo,
+                  })
+                : operar((almacen) =>
+                    almacen.actualizar(({ dominios }) => {
+                      const actual = dominios.find(
+                        ({ id }) => id === dominio.id,
+                      );
+                      if (actual) actual.activo = !actual.activo;
+                    }),
+                  )
             }
           >
             {dominio.activo ? "Pausar" : "Reanudar"}
@@ -448,14 +473,20 @@ function SeguimientoDominio({ dominio }: { dominio: Dominio }) {
                         type="button"
                         disabled={!listo || ocupado}
                         onClick={() =>
-                          operar((almacen) =>
-                            almacen.actualizar(({ parecidos }) => {
-                              const actual = parecidos.find(
-                                ({ id }) => id === parecido.id,
-                              );
-                              if (actual) actual.estado = destino;
-                            }),
-                          )
+                          configuracion
+                            ? ejecutar({
+                                tipo: "parecido",
+                                id: parecido.id,
+                                estado: destino,
+                              })
+                            : operar((almacen) =>
+                                almacen.actualizar(({ parecidos }) => {
+                                  const actual = parecidos.find(
+                                    ({ id }) => id === parecido.id,
+                                  );
+                                  if (actual) actual.estado = destino;
+                                }),
+                              )
                         }
                       >
                         {destino === "propio" ? "Es nuestro" : "Ignorar"}
@@ -467,7 +498,7 @@ function SeguimientoDominio({ dominio }: { dominio: Dominio }) {
             ))}
           </ul>
         ) : (
-          <Vacio>No encontramos dominios parecidos en el escenario.</Vacio>
+          <Vacio>No encontramos dominios parecidos.</Vacio>
         )}
       </details>
       <details className="detalle">
@@ -482,7 +513,10 @@ function SeguimientoDominio({ dominio }: { dominio: Dominio }) {
                 <strong>{envio.asunto}</strong>
                 <span>{envio.para.join(", ")}</span>
                 <small>
-                  {fechaCorta(envio.creadoEl)} · {estadoEnvio[envio.estado]}
+                  {fechaCorta(envio.creadoEl)} ·{" "}
+                  {configuracion && envio.estado === "enviado"
+                    ? "Enviado"
+                    : estadoEnvio[envio.estado]}
                 </small>
               </li>
             ))}
@@ -496,7 +530,8 @@ function SeguimientoDominio({ dominio }: { dominio: Dominio }) {
 }
 
 export function ClienteDetalle({ id }: { id: string }) {
-  const { estado, operar, listo, ocupado } = useDemo();
+  const { estado, operar, listo, ocupado, ejecutar, configuracion, mensaje } =
+    useDemo();
   const router = useRouter();
   const [editar, setEditar] = useState(false);
   const [vista, setVista] = useState(false);
@@ -518,9 +553,14 @@ export function ClienteDetalle({ id }: { id: string }) {
   const dominios = estado.datos.dominios.filter(
     ({ clienteId }) => clienteId === cliente.id,
   );
-  const vistaPrevia = vista ? vistaInforme(estado, cliente) : undefined;
+  const vistaPrevia = vista
+    ? vistaInforme(estado, cliente, configuracion?.correo)
+    : undefined;
   const informes = estado.datos.envios.filter(
     ({ tipo, clienteId }) => tipo === "informe_mensual" && clienteId === id,
+  );
+  const informeActual = informes.find(
+    ({ clave }) => clave === vistaPrevia?.clave,
   );
 
   return (
@@ -556,11 +596,19 @@ export function ClienteDetalle({ id }: { id: string }) {
           {aviso}
         </p>
       )}
+      {configuracion && mensaje && (
+        <p className="campo-error" role="alert">
+          {mensaje}
+        </p>
+      )}
       {editar && (
         <Caja titulo="Datos de contacto">
           <FormularioCliente
             cliente={cliente}
             guardar={async (contacto) => {
+              if (configuracion)
+                return (await ejecutar({ tipo: "editar", id, contacto }))
+                  ?.error;
               await operar((almacen) =>
                 almacen.actualizar(({ clientes }) => {
                   const actual = clientes.find((valor) => valor.id === id);
@@ -581,19 +629,31 @@ export function ClienteDetalle({ id }: { id: string }) {
             <button
               className="boton principal"
               type="button"
-              disabled={
-                ocupado ||
-                informes.some(({ clave }) => clave === vistaPrevia.clave)
-              }
+              disabled={ocupado || Boolean(informeActual)}
               onClick={async () => {
+                if (configuracion) {
+                  const resultado = await ejecutar({
+                    tipo: "informe",
+                    id,
+                    mes: estado.fecha.slice(0, 7),
+                  });
+                  if (!resultado || resultado.error) return;
+                  setAviso(resultado.mensaje ?? "");
+                  setVista(false);
+                  return;
+                }
                 await operar((almacen) => mandarInformeDemo(almacen, id));
                 setAviso("Registramos el envío simulado del informe.");
                 setVista(false);
               }}
             >
-              {informes.some(({ clave }) => clave === vistaPrevia.clave)
-                ? "Informe ya simulado"
-                : "Simular el envío"}
+              {configuracion
+                ? informeActual
+                  ? "Informe ya registrado"
+                  : "Confirmar envío"
+                : informeActual
+                  ? "Informe ya simulado"
+                  : "Simular el envío"}
             </button>
           </div>
         </Caja>
@@ -621,7 +681,10 @@ export function ClienteDetalle({ id }: { id: string }) {
               <li key={envio.clave}>
                 <strong>{envio.asunto}</strong>
                 <small>
-                  {fechaCorta(envio.creadoEl)} · {estadoEnvio[envio.estado]}
+                  {fechaCorta(envio.creadoEl)} ·{" "}
+                  {configuracion && envio.estado === "enviado"
+                    ? "Enviado"
+                    : estadoEnvio[envio.estado]}
                 </small>
               </li>
             ))}
@@ -643,6 +706,15 @@ export function ClienteDetalle({ id }: { id: string }) {
             className="confirmacion"
             onSubmit={async (evento) => {
               evento.preventDefault();
+              if (configuracion) {
+                const resultado = await ejecutar({
+                  tipo: "baja",
+                  id,
+                  confirmacion: confirmar,
+                });
+                if (resultado?.id) router.push("/panel");
+                return;
+              }
               const hecho = await operar((almacen) =>
                 almacen.actualizarDemo((demo) =>
                   borrarCliente(demo, id, confirmar),

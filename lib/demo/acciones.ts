@@ -6,7 +6,11 @@ import type { Cliente } from "@/lib/modelo";
 import { hoy, sumarDias } from "@/lib/fechas";
 import { CONFIG_DEMO, type DemoEstado } from "./modelo";
 import { ultimaRevision } from "./vistas";
-import { correoInforme, resumirDominio } from "@/lib/correos";
+import {
+  correoInforme,
+  resumirDominio,
+  type ConfigCorreo,
+} from "@/lib/correos";
 
 function incorporar<T extends { id: string }>(anteriores: T[], cambios: T[]) {
   const porId = new Map(anteriores.map((valor) => [valor.id, valor]));
@@ -262,14 +266,18 @@ export async function seguirEscenario(
     await revisarDemo(almacen, id, muestra);
 }
 
-export function vistaInforme(estado: DemoEstado, cliente: Cliente) {
+export function vistaInforme(
+  estado: DemoEstado,
+  cliente: Cliente,
+  configuracion: ConfigCorreo = CONFIG_DEMO,
+) {
   const mes = estado.fecha.slice(0, 7);
   const resumenes = estado.datos.dominios
     .filter(({ clienteId }) => clienteId === cliente.id)
     .map((dominio) => resumirDominio(estado.datos, dominio, mes));
   return {
     clave: `informe:${cliente.id}:${mes}`,
-    correo: correoInforme(cliente, mes, resumenes, CONFIG_DEMO),
+    correo: correoInforme(cliente, mes, resumenes, configuracion),
   };
 }
 

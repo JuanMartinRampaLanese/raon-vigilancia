@@ -176,12 +176,13 @@ export function avisoEnvioFallido(
   cliente: Cliente,
   clave: string,
   config: ConfigCorreo,
+  motivo = "Quedó fallido después de 5 errores seguidos.",
 ) {
   return correo(
     config,
     [config.raon],
     `[Vigilancia] ${cliente.nombre} — Falló un envío de correo`,
-    [`El envío ${clave} quedó fallido después de 5 errores seguidos.`],
+    [`Envío ${clave}. ${motivo}`],
   );
 }
 

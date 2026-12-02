@@ -1,5 +1,30 @@
 @import "tailwindcss";
 
+.acceso {
+  max-width: 620px;
+}
+
+.barra .salir-panel {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 11px;
+  color: var(--texto-suave);
+  font-weight: 600;
+}
+
+@media (max-width: 680px) {
+  .barra .salir-panel {
+    justify-content: center;
+    flex-direction: column;
+    gap: 3px;
+    padding: 5px 2px;
+    font-size: 11px;
+  }
+}
+
 :root {
   --tinta: #14213d;
   --accion: #2347c5;

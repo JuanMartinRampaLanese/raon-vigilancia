@@ -121,6 +121,7 @@ const alerta = z.object({
   ]),
   creadaEl: instante,
   enviadaEl: instante.optional(),
+  resuelta: z.boolean().optional(),
 });
 const parecido = z.object({
   id: identificador,
@@ -147,10 +148,12 @@ const envio = z.object({
   estado: z.enum(["enviando", "enviado", "error", "en_espera", "fallido"]),
   creadoEl: instante,
   ultimoIntentoEl: instante.optional(),
+  primerIntentoEl: instante.optional(),
   erroresSeguidos: z.number().int().nonnegative().optional(),
   error: texto.optional(),
   idProveedor: texto.optional(),
   paraCliente: z.boolean(),
+  manual: z.boolean().optional(),
   alertas: z.array(identificador),
   correo: z.object({
     desde: texto,
@@ -179,7 +182,7 @@ const corridas = z.object({
   parecidos: corrida.optional(),
   informe: corrida.optional(),
 });
-const datos = cambios
+export const datosAlmacenSchema = cambios
   .extend({
     clientes: z.array(cliente),
     intentosRevision: z.record(
@@ -231,7 +234,7 @@ export const estadoDemo = z
     versionEscenario: z.literal(2),
     fecha,
     paso: z.number().int().nonnegative(),
-    datos,
+    datos: datosAlmacenSchema,
     resueltas: z.array(identificador),
     corridas,
     avances: z

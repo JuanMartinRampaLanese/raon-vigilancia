@@ -26,6 +26,7 @@ export function envioDisponible(envio: Envio, ahora: Date) {
 }
 
 export interface CanalCorreo {
+  vigenciaClaveMs?: number;
   // El canal usa la misma clave al reintentar una entrega cuyo resultado quedó incierto.
   enviar(
     correo: Correo,
@@ -36,6 +37,8 @@ export interface CanalCorreo {
 
 export interface Servicios {
   almacen: Almacen;
+  almacenEnvios?: Almacen;
+  signal?: AbortSignal;
   reloj: Reloj;
   canal: CanalCorreo;
   correo: ConfigCorreo;
@@ -51,6 +54,7 @@ export function encolar(
     ahora: string;
     alertas?: string[];
     paraCliente: boolean;
+    manual?: boolean;
   },
 ) {
   if (datos.envios.some(({ clave }) => clave === entrada.clave)) return;
@@ -65,6 +69,7 @@ export function encolar(
     correo: entrada.correo,
     alertas: entrada.alertas ?? [],
     paraCliente: entrada.paraCliente,
+    manual: entrada.manual,
     estado: "en_espera",
     creadoEl: entrada.ahora,
   });
@@ -170,7 +175,8 @@ export async function despachar(
     : (await almacen.leer()).envios
         .filter(
           (envio) =>
-            envio.tipo !== "informe_mensual" && envioDisponible(envio, inicio),
+            (envio.tipo !== "informe_mensual" || envio.manual) &&
+            envioDisponible(envio, inicio),
         )
         .map(({ clave }) => clave);
   for (const clave of claves) {
@@ -179,22 +185,46 @@ export async function despachar(
       const actual = datos.envios.find((envio) => envio.clave === clave);
       const ahora = reloj.ahora();
       if (!actual || signal.aborted || !envioDisponible(actual, ahora)) return;
-      if (
-        !datos.clientes.some(
-          (cliente) => cliente.id === actual.clienteId && cliente.activo,
-        )
-      )
-        return;
+      const cliente = datos.clientes.find(
+        ({ id, activo }) => id === actual.clienteId && activo,
+      );
+      if (!cliente) return;
       if (actual.paraCliente && !horarioCliente(ahora)) return;
+      const primerIntento = actual.primerIntentoEl ?? actual.ultimoIntentoEl;
+      if (
+        primerIntento &&
+        canal.vigenciaClaveMs &&
+        +ahora - Date.parse(primerIntento) >= canal.vigenciaClaveMs
+      ) {
+        actual.estado = "fallido";
+        actual.error =
+          "Venció la vigencia de la clave de idempotencia. Verificá el estado en el proveedor.";
+        return {
+          aviso: encolarFallo(
+            datos,
+            actual,
+            cliente,
+            correo,
+            ahora.toISOString(),
+            actual.error,
+          ),
+        };
+      }
       actual.estado = "enviando";
       actual.ultimoIntentoEl = ahora.toISOString();
-      return actual;
+      actual.primerIntentoEl = primerIntento ?? actual.ultimoIntentoEl;
+      return { intento: actual };
     });
-    if (!envio) continue;
+    if (!envio?.intento) {
+      if (envio?.aviso && !claves.includes(envio.aviso))
+        claves.push(envio.aviso);
+      continue;
+    }
+    const intento = envio.intento;
 
     let resultado: { ok: true; id?: string } | { ok: false };
     try {
-      resultado = { ok: true, id: await entregar(canal, envio, signal) };
+      resultado = { ok: true, id: await entregar(canal, intento, signal) };
     } catch {
       // El proveedor pudo haber recibido el pedido antes del corte.
       if (signal.aborted) break;
@@ -205,7 +235,7 @@ export async function despachar(
       // Una respuesta tardía no modifica la reserva de otro intento.
       if (
         actual?.estado !== "enviando" ||
-        actual.ultimoIntentoEl !== envio.ultimoIntentoEl
+        actual.ultimoIntentoEl !== intento.ultimoIntentoEl
       )
         return;
       const ahora = reloj.ahora().toISOString();
@@ -226,25 +256,32 @@ export async function despachar(
       actual.estado =
         actual.erroresSeguidos >= MAX_ERRORES ? "fallido" : "error";
       actual.error = "El canal de correo informó un error.";
-      // El aviso también tiene reintentos, pero su falla no genera otro aviso.
-      if (
-        actual.estado !== "fallido" ||
-        clave.startsWith(PREFIJO_AVISO_FALLIDO)
-      )
-        return;
+      if (actual.estado !== "fallido") return;
       const cliente = datos.clientes.find(({ id }) => id === actual.clienteId);
-      if (!cliente) return;
-      const claveAviso = PREFIJO_AVISO_FALLIDO + clave;
-      encolar(datos, {
-        clave: claveAviso,
-        cliente,
-        tipo: "aviso_raon",
-        correo: avisoEnvioFallido(cliente, clave, correo),
-        ahora,
-        paraCliente: false,
-      });
-      return claveAviso;
+      if (cliente) return encolarFallo(datos, actual, cliente, correo, ahora);
     });
     if (aviso && !claves.includes(aviso)) claves.push(aviso);
   }
+}
+
+function encolarFallo(
+  datos: DatosAlmacen,
+  envio: EnvioPendiente,
+  cliente: Cliente,
+  config: ConfigCorreo,
+  ahora: string,
+  motivo?: string,
+) {
+  // El aviso también tiene reintentos, pero su falla no genera otro aviso.
+  if (envio.clave.startsWith(PREFIJO_AVISO_FALLIDO)) return;
+  const clave = PREFIJO_AVISO_FALLIDO + envio.clave;
+  encolar(datos, {
+    clave,
+    cliente,
+    tipo: "aviso_raon",
+    correo: avisoEnvioFallido(cliente, envio.clave, config, motivo),
+    ahora,
+    paraCliente: false,
+  });
+  return clave;
 }

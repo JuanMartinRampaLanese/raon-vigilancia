@@ -26,7 +26,7 @@ function ListaAlertas({
   alertas: Alerta[];
   resolver?: boolean;
 }) {
-  const { estado, operar, listo, ocupado } = useDemo();
+  const { estado, operar, listo, ocupado, ejecutar, configuracion } = useDemo();
   const { datos, resueltas } = estado;
   if (!alertas.length) return <Vacio>No hay alertas para mostrar.</Vacio>;
   return (
@@ -69,12 +69,14 @@ function ListaAlertas({
                   type="button"
                   disabled={!listo || ocupado}
                   onClick={() =>
-                    operar((almacen) =>
-                      almacen.actualizarDemo((demo) => {
-                        if (!demo.resueltas.includes(alerta.id))
-                          demo.resueltas.push(alerta.id);
-                      }),
-                    )
+                    configuracion
+                      ? ejecutar({ tipo: "resolver", id: alerta.id })
+                      : operar((almacen) =>
+                          almacen.actualizarDemo((demo) => {
+                            if (!demo.resueltas.includes(alerta.id))
+                              demo.resueltas.push(alerta.id);
+                          }),
+                        )
                   }
                 >
                   Marcar como resuelta
@@ -269,22 +271,23 @@ const tareas = [
 ] as const;
 
 export function Configuracion() {
-  const { estado } = useDemo();
+  const { estado, configuracion } = useDemo();
+  const correo = configuracion?.correo ?? CONFIG_DEMO;
   return (
     <>
       <Cabecera
         titulo="Configuración"
-        descripcion="Consultá los parámetros y las corridas simuladas de la demo."
+        descripcion="Consultá los parámetros de envío y el estado de las corridas."
       />
       <Caja titulo="Envíos">
         <dl className="datos-config">
           <div>
             <dt>Remitente</dt>
-            <dd>{CONFIG_DEMO.desde}</dd>
+            <dd>{correo.desde}</dd>
           </div>
           <div>
             <dt>Mail de RAON y copia de avisos</dt>
-            <dd>{CONFIG_DEMO.raon}</dd>
+            <dd>{correo.raon}</dd>
           </div>
           <div>
             <dt>Horario para clientes</dt>
@@ -292,8 +295,16 @@ export function Configuracion() {
           </div>
           <div>
             <dt>Dominios por corrida</dt>
-            <dd>{CONFIG_DEMO.dominiosPorCorrida}</dd>
+            <dd>
+              {configuracion?.maxDominios ?? CONFIG_DEMO.dominiosPorCorrida}
+            </dd>
           </div>
+          {configuracion && (
+            <div>
+              <dt>Modo prueba</dt>
+              <dd>{configuracion.correo.emailPrueba ?? "Desactivado"}</dd>
+            </div>
+          )}
         </dl>
       </Caja>
       <Caja titulo="Tareas programadas">
@@ -314,8 +325,11 @@ export function Configuracion() {
                         {corrida.dominios === 1 ? "dominio" : "dominios"} ·{" "}
                         {corrida.errores}{" "}
                         {corrida.errores === 1 ? "error" : "errores"}
+                        {corrida.enCurso ? " · Sin cierre registrado" : ""}
                       </small>
                     </>
+                  ) : configuracion ? (
+                    "Sin corridas registradas"
                   ) : (
                     "Sin corridas simuladas"
                   )}

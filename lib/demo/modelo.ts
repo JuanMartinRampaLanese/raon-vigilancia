@@ -5,6 +5,7 @@ export interface CorridaDemo {
   fecha: string;
   dominios: number;
   errores: number;
+  enCurso?: boolean;
 }
 export type CambiosDemo = Pick<
   DatosAlmacen,

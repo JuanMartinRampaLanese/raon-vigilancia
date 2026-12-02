@@ -263,7 +263,7 @@ Mensajes (`mensaje`) en español simple, armados con el `titulo` del control y l
 - `lib/almacen/` con una interfaz única para los dos modos.
 
 ### Variables de entorno (todas en `.env.example` con valores falsos)
-`NEXT_PUBLIC_DEMO_MODE`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (solo servidor), `RESEND_API_KEY`, `EMAIL_FROM` (`vigilancia@raon.uy`), `EMAIL_RAON` (`contacto@raon.uy`), `MODO_PRUEBA`, `EMAIL_PRUEBA`, `CHEQUEO_URL_PUBLICA` (`https://raon-chequeo-dominio.vercel.app`), `DOMINIOS_POR_CORRIDA` (4), `NEXT_PUBLIC_WHATSAPP` (botón de contacto en los mails), y en la Fase 4 `WHATSAPP_ENABLED`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`.
+`NEXT_PUBLIC_DEMO_MODE`, `URL_APP` (URL canónica para los enlaces de acceso), `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (solo servidor), `RESEND_API_KEY`, `EMAIL_FROM` (`vigilancia@raon.uy`), `EMAIL_RAON` (`contacto@raon.uy`), `MODO_PRUEBA`, `EMAIL_PRUEBA`, `CHEQUEO_URL_PUBLICA` (`https://raon-chequeo-dominio.vercel.app`), `DOMINIOS_POR_CORRIDA` (4), `NEXT_PUBLIC_WHATSAPP` (botón de contacto en los mails), y en la Fase 4 `WHATSAPP_ENABLED`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`.
 
 ## 14. Supabase (Fase 3)
 - **Requisito antes de empezar:** el plan gratis permite 2 proyectos activos. Pausá el proyecto de Supabase de cobranza o el de conciliación (sus demos no lo usan) y creá el proyecto `raon-seguridad` en la organización RAON. Los productos 4 a 6 van a usar este mismo proyecto.
@@ -273,6 +273,7 @@ Mensajes (`mensaje`) en español simple, armados con el `titulo` del control y l
 - **Retención:** revisiones completas de los últimos 90 días; las más viejas se reducen a una por mes con solo `general` y los códigos de cada control. Lo hace la tarea de revisión una vez por día.
 - Borrar un cliente borra en cascada sus dominios, revisiones, alertas, parecidos y envíos.
 - Migraciones en `supabase/migrations/`. Tests de RLS con pgTAP si el entorno lo permite; si no, guía de prueba manual en el README.
+- **Aplicación de migraciones:** las aplica RAON con el conector de Supabase después de revisarlas, no con `supabase db push` ni desde Codex. `20261202000100_vigilancia.sql` ya está aplicada en `raon-seguridad` (ref `lxijenjpyufersukuzta`, 02/12/2026). Las migraciones nuevas van sin `begin;`/`commit;`: la aplicación ya las corre en una transacción.
 
 ## 15. Tareas programadas en Netlify (Fase 3)
 - `netlify/functions/revisar.mts` (`@hourly`), `parecidos.mts` (`@hourly`) e `informe-mensual.mts` (`@hourly`). Cada una solo llama a su función de `lib/tareas/`, que recibe el almacén, la red, el canal de envío y el reloj como parámetros (así se prueba con fakes).
@@ -374,16 +375,16 @@ En español:
 - [x] Limpieza: sacar de `app/layout.tsx` las metaetiquetas `page-type` y `site-kind` y el `data-type="software"` (el SPEC no las pide); mover el `import type { DatosAlmacen }` al principio de `lib/correos/index.ts`; agregar `app/icon.svg` con el escudo de RAON (hoy `/favicon.ico` da 404 en la consola)
 
 ### Fase 3 — Supabase, mails reales y tareas programadas
-- [ ] Migraciones con todas las tablas, índices únicos, RLS y `es_admin()` (sección 14)
-- [ ] Login por enlace mágico solo para administradores
-- [ ] `almacenSupabase`; la app elige local o Supabase según las variables
-- [ ] Canal email con Resend (con `Idempotency-Key` = clave del envío), horario de envío y `MODO_PRUEBA`
-- [ ] Funciones programadas de Netlify y registro de corridas (sección 15)
-- [ ] «Revisar ahora» y «Mandar el informe del mes» desde el panel
-- [ ] Retención de revisiones (sección 14)
-- [ ] Test de idempotencia de envíos
-- [ ] Tests de RLS (pgTAP) o guía de prueba manual en el README
-- [ ] Instrucciones de deploy en Netlify en el README (variables, Supabase, Resend)
+- [x] Migraciones con todas las tablas, índices únicos, RLS y `es_admin()` (sección 14)
+- [x] Login por enlace mágico solo para administradores
+- [x] `almacenSupabase`; la app elige local o Supabase según las variables
+- [x] Canal email con Resend (con `Idempotency-Key` = clave del envío), horario de envío y `MODO_PRUEBA`
+- [x] Funciones programadas de Netlify y registro de corridas (sección 15)
+- [x] «Revisar ahora» y «Mandar el informe del mes» desde el panel
+- [x] Retención de revisiones (sección 14)
+- [x] Test de idempotencia de envíos
+- [x] Tests de RLS (pgTAP) o guía de prueba manual en el README
+- [x] Instrucciones de deploy en Netlify en el README (variables, Supabase, Resend)
 
 ### Fase 4 — WhatsApp y pulido de portfolio
 - [ ] Canal WhatsApp detrás de `WHATSAPP_ENABLED` con plantillas y consentimiento (sección 16)
@@ -435,3 +436,9 @@ En español:
 - **Hecho.** La simulación carga en el día 30 y permite repetir el escenario desde el día 0 con las mismas fechas. El panel muestra solo los avisos para RAON sin resolver. Limpié los metadatos y el import indicados y agregué el escudo como icono. Revisé `/panel` y `/simular` en Chrome a 1440 y 390 px, con la consola sin errores. Pasaron lint, typecheck, 54 tests sin internet, build y format:check.
 - **Decisiones.** Guardé los pasos de la misma corrida que genera la historia. Repetir el mes vacía el historial simulado y conserva los datos de clientes y las pausas. La versión del escenario en `localStorage` invalida las partidas guardadas con el replay anterior para que se recargue el historial corregido.
 - **Probar a mano.** Entrá a `/simular` y verificá que en el día 30 el botón diga «Terminó el mes de ejemplo» y esté deshabilitado. Elegí «Repetir el mes desde el día 1», avanzá y comprobá que el primer día muestre las cinco bienvenidas. «Volver al inicio» restaura el historial completo. En `/panel`, Estudio Litoral muestra «2 pendientes» y Clínica Trébol muestra «Nada pendiente» bajo «Avisos para RAON» mientras clinica.example sigue en Riesgo.
+
+### Fase 3 — 2026-12-02
+
+- **Hecho.** Escribí la migración con tablas, RLS, índices únicos y cascadas. Integré el acceso por enlace mágico, el almacén de Supabase, Resend y las tres funciones programadas de Netlify. El panel permite revisar un dominio y confirmar el envío del informe del mes después de ver la vista previa. Agregué retención diaria, registro de corridas y la guía de despliegue. Verifiqué la migración en PostgreSQL local y usé dobles de Auth, envío y reloj en las pruebas. El proyecto remoto queda pendiente de tu revisión y aplicación manual de SQL.
+- **Decisiones.** El panel lee con el token de sesión y RLS. Las acciones y las funciones usan la clave de servicio en el servidor. La lista de administradores se administra con un rol propietario. El almacén guarda cambios atómicos con control de versión, y Resend usa la clave del envío en cada intento. Cuando vence la vigencia de esa clave, el envío queda fallido para revisión de RAON. La corrida corta la red antes de la persistencia y deja margen para guardar el avance y el cierre. Un informe manual fuera de horario queda en la cola con la misma clave que usaría el informe programado.
+- **Probar a mano.** Revisá y aplicá la migración en raon-seguridad. Configurá Auth, el remitente verificado de Resend y las variables de Netlify según el README. Probá un enlace autorizado y un correo fuera de la lista. Con MODO_PRUEBA=true, revisá un dominio propio autorizado, confirmá un informe desde su vista previa y verificá el destinatario de prueba, el horario, la clave única y la última corrida en Configuración.

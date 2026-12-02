@@ -3,13 +3,16 @@ import { horarioCliente, hoy, mesAnterior } from "@/lib/fechas";
 import { despachar, encolar, envioDisponible, type Servicios } from "./envios";
 import { plazo } from "./plazo";
 
-export async function informeMensual(servicios: Servicios) {
+export async function informeMensual(
+  servicios: Servicios,
+  registrarLote?: (claves: readonly string[]) => void,
+) {
   const ahora = servicios.reloj.ahora();
   const fecha = ahora.toISOString();
   const dia = Number(hoy(ahora).slice(-2));
   if (dia > 3 || !horarioCliente(ahora)) return [];
   const mes = mesAnterior(ahora);
-  const limite = plazo(servicios.reloj, 25_000);
+  const limite = plazo(servicios.reloj, 25_000, servicios.signal);
   try {
     const lote = await servicios.almacen.actualizar((datos) => {
       const activos = new Set(
@@ -55,7 +58,14 @@ export async function informeMensual(servicios: Servicios) {
         ],
       };
     });
-    await limite.correr((signal) => despachar(servicios, signal, lote.claves));
+    const despachador = {
+      ...servicios,
+      almacen: servicios.almacenEnvios ?? servicios.almacen,
+    };
+    registrarLote?.(lote.claves);
+    await limite.correr((signal) =>
+      despachar(despachador, signal, lote.claves),
+    );
     return lote.clientes;
   } finally {
     limite.terminar();

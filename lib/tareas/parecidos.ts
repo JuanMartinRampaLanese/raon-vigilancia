@@ -73,7 +73,8 @@ export async function parecidos(
 ) {
   const ahora = servicios.reloj.ahora();
   const fecha = ahora.toISOString();
-  const limite = plazo(servicios.reloj, 25_000);
+  const limite = plazo(servicios.reloj, 25_000, servicios.signal);
+  let fallos = 0;
   try {
     const { clientes, dominios, progresoParecidos } =
       await servicios.almacen.leer();
@@ -117,6 +118,11 @@ export async function parecidos(
           },
         }),
       );
+      fallos =
+        pendientes.length -
+        resultados.filter(
+          (resultado) => resultado && resultado.estado !== "sin_datos",
+        ).length;
       await servicios.almacen.actualizar((datos) => {
         const actual = datos.dominios.find(({ id }) => id === dominio.id);
         if (
@@ -149,7 +155,7 @@ export async function parecidos(
     }
     await encolarAlertas(servicios);
     await limite.correr((signal) => despachar(servicios, signal));
-    return dominio?.id;
+    return { dominioId: dominio?.id, fallos };
   } finally {
     limite.terminar();
   }

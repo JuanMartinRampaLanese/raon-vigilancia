@@ -9,9 +9,10 @@ import {
 } from "@/components/demo/elementos";
 import { modoDemo } from "@/lib/demo/modo";
 import { obtenerPortada } from "@/lib/demo/portada";
+import { sesionAdmin } from "@/lib/produccion/sesion";
 
 export default async function Inicio() {
-  if (!modoDemo()) redirect("/entrar");
+  if (!modoDemo()) redirect((await sesionAdmin()) ? "/panel" : "/entrar");
   const { dias, dominio, estado, fecha } = await obtenerPortada(new Date());
   return (
     <div className="portada">

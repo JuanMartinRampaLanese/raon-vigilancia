@@ -12,6 +12,7 @@ export interface EnvioPendiente extends Envio {
   correo: Correo;
   alertas: string[];
   paraCliente: boolean;
+  manual?: boolean;
 }
 
 export interface ProgresoParecidos {
