@@ -93,8 +93,10 @@ export function generarVariantes(dominio: string): Variante[] {
     [...letras.slice(0, i), texto, ...letras.slice(i + n)].join("");
 
   agregar(etiqueta, "otra_terminacion", TERMINACIONES);
-  for (const indice of letras.keys())
-    agregar(reemplazar(indice, 1, ""), "omision");
+  if (letras.length > 4) {
+    for (const indice of letras.keys())
+      agregar(reemplazar(indice, 1, ""), "omision");
+  }
   letras.forEach((letra, i) =>
     agregar(reemplazar(i, 1, letra + letra), "repeticion"),
   );

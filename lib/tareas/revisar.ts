@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { DatosAlmacen } from "@/lib/almacen";
 import {
   dominioExiste,
@@ -79,7 +80,7 @@ function agregarAlerta(
     ...alerta,
     revisionId,
     dominioId: dominio.id,
-    id: `revision-${dominio.id}-${datos.alertas.length + 1}`,
+    id: randomUUID(),
   });
 }
 

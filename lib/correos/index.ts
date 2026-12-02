@@ -1,6 +1,6 @@
 import type { Estado, Informe } from "@/lib/chequeo/modelo";
 import { TITULOS } from "@/lib/chequeo/textos";
-import { fechaCorta, nombreMes } from "@/lib/fechas";
+import { fechaCorta, hoy, nombreMes } from "@/lib/fechas";
 import type {
   Alerta,
   Cliente,
@@ -171,6 +171,19 @@ export function avisoRaon(
   );
 }
 
+export function avisoEnvioFallido(
+  cliente: Cliente,
+  clave: string,
+  config: ConfigCorreo,
+) {
+  return correo(
+    config,
+    [config.raon],
+    `[Vigilancia] ${cliente.nombre} — Falló un envío de correo`,
+    [`El envío ${clave} quedó fallido después de 5 errores seguidos.`],
+  );
+}
+
 export function bienvenida(
   cliente: Cliente,
   { dominio, informe }: DetalleAlerta,
@@ -201,6 +214,22 @@ export interface ResumenDominio {
   parecidos: Parecido[];
 }
 
+function balance(cambios: number, arreglos: number) {
+  const resumen =
+    cambios === 0
+      ? "No hubo cambios"
+      : cambios === 1
+        ? "Hubo un cambio"
+        : `Hubo ${cambios} cambios`;
+  const cierre =
+    arreglos === 0
+      ? "no hizo falta arreglar nada"
+      : arreglos === 1
+        ? "se arregló 1"
+        : `se arreglaron ${arreglos}`;
+  return `${resumen} y ${cierre}.`;
+}
+
 export function correoInforme(
   cliente: Cliente,
   mes: string,
@@ -211,6 +240,7 @@ export function correoInforme(
   const asunto = `Informe de vigilancia — ${nombre} de ${mes.slice(0, 4)}`;
   const lineas = [`Hola, ${cliente.contacto}.`, ""];
   for (const { dominio, ultimo, revisiones, alertas, parecidos } of dominios) {
+    const dias = new Set(revisiones.map(({ fecha }) => hoy(fecha))).size;
     const cambios = alertas.filter(
       ({ tipo }) => tipo !== "mejoro" && tipo !== "renovado",
     ).length;
@@ -220,7 +250,7 @@ export function correoInforme(
     const vence = ultimo?.hallazgos.find(({ id }) => id === "certificado")
       ?.datos.venceEl;
     lineas.push(
-      `En ${nombre} revisamos ${dominio.dominio} ${revisiones.length} ${revisiones.length === 1 ? "vez" : "veces"}. Cambios: ${cambios}. Arreglos y renovaciones: ${arreglos}.`,
+      `En ${nombre} revisamos ${dominio.dominio} durante ${dias} ${dias === 1 ? "día" : "días"}. ${balance(cambios, arreglos)}`,
       `Estado actual: ${ESTADOS[ultimo?.general ?? "sin_datos"]}.`,
       ...Object.entries(TITULOS).map(
         ([id, titulo]) =>
@@ -233,27 +263,30 @@ export function correoInforme(
         : ["Por ahora no hay arreglos prioritarios."]),
       "Lo que pasó en el mes",
     );
-    const eventos = [
-      ...alertas.map((alerta) => {
+    const eventos = alertas
+      .filter(({ tipo }) => tipo !== "parecido_nuevo")
+      .map((alerta) => {
         const fecha = alerta.enviadaEl ?? alerta.creadaEl;
         return `${fechaCorta(fecha)} · ${alerta.mensaje}`;
-      }),
-      ...parecidos.flatMap((parecido) => [
-        ...(parecido.lineaBase
-          ? [`Ya existía un dominio parecido: ${parecido.candidato}.`]
-          : []),
-        ...(parecido.caidoEl
-          ? [
-              `${fechaCorta(parecido.caidoEl)} · El dominio parecido ${parecido.candidato} dejó de aparecer en DNS.`,
-            ]
-          : []),
-      ]),
-    ];
-    lineas.push(
-      ...(eventos.length ? eventos : ["Sin novedades."]),
-      enlace(config, dominio),
-      "",
+      });
+    lineas.push(...(eventos.length ? eventos : ["Sin novedades."]));
+
+    const nuevos = alertas
+      .filter(({ tipo }) => tipo === "parecido_nuevo")
+      .map(({ creadaEl, mensaje }) => `${fechaCorta(creadaEl)} · ${mensaje}`);
+    const existentes = parecidos
+      .filter(({ lineaBase }) => lineaBase)
+      .map(({ candidato }) => candidato);
+    const caidos = parecidos.flatMap(({ caidoEl, candidato }) =>
+      caidoEl ? [`${fechaCorta(caidoEl)} · ${candidato}`] : [],
     );
+    if (nuevos.length || existentes.length || caidos.length) {
+      lineas.push("", "Dominios parecidos");
+      if (nuevos.length) lineas.push("Nuevos", ...nuevos);
+      if (existentes.length) lineas.push("Ya existían", ...existentes);
+      if (caidos.length) lineas.push("Dejaron de aparecer en DNS", ...caidos);
+    }
+    lineas.push(enlace(config, dominio), "");
   }
   return correo(config, cliente.emailsAviso, asunto, [...lineas, CIERRE]);
 }

@@ -1,6 +1,6 @@
 Hola, Mara Figueroa.
 
-En noviembre revisamos estudio.example 31 veces. Cambios: 3. Arreglos y renovaciones: 0.
+En noviembre revisamos estudio.example durante 30 días. Hubo 3 cambios y no hizo falta arreglar nada.
 Estado actual: ⚠ Revisar.
 Quién puede mandar mails con tu dominio (SPF): ✓ Bien
 Firma de tus mails (DKIM): ✓ Bien
@@ -14,14 +14,19 @@ Lo que arreglaría este mes
 Protección contra mails falsos (DMARC): Revisá los reportes 2 a 4 semanas y pasá a p=quarantine.
 Lo que pasó en el mes
 05/11/2026 · Protección contra mails falsos (DMARC): Tiene DMARC, pero solo observa: un mail falso a tu nombre igual puede llegar.
-12/11/2026 · Detectamos un dominio parecido: estudi.example tiene registros de correo (MX).
 16/11/2026 · Cambió el registro SPF.
-Ya existía un dominio parecido: esttudio.example.
-12/11/2026 · El dominio parecido esttudio.example dejó de aparecer en DNS.
-Ya existía un dominio parecido: etsudio.example.
+
+Dominios parecidos
+Nuevos
+12/11/2026 · Detectamos un dominio parecido: estudi.example tiene registros de correo (MX).
+Ya existían
+esttudio.example
+etsudio.example
+Dejaron de aparecer en DNS
+12/11/2026 · esttudio.example
 https://chequeo.example/d/estudio.example
 
-En noviembre revisamos nomina.example 31 veces. Cambios: 2. Arreglos y renovaciones: 0.
+En noviembre revisamos nomina.example durante 30 días. Hubo 2 cambios y no hizo falta arreglar nada.
 Estado actual: ⚠ Revisar.
 Quién puede mandar mails con tu dominio (SPF): ✓ Bien
 Firma de tus mails (DKIM): ✓ Bien
@@ -35,6 +40,9 @@ Lo que arreglaría este mes
 Protección contra mails falsos (DMARC): Revisá los reportes 2 a 4 semanas y pasá a p=quarantine.
 Lo que pasó en el mes
 05/11/2026 · Protección contra mails falsos (DMARC): Tiene DMARC, pero solo observa: un mail falso a tu nombre igual puede llegar.
+
+Dominios parecidos
+Nuevos
 15/11/2026 · Detectamos un dominio parecido: nomna.example aparece registrado.
 https://chequeo.example/d/nomina.example
 

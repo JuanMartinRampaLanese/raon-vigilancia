@@ -4,7 +4,7 @@ import { informeMensual } from "@/lib/tareas/informe-mensual";
 import { parecidos } from "@/lib/tareas/parecidos";
 import type { Reloj } from "@/lib/tareas/plazo";
 import { revisar, type ConsultarDominio } from "@/lib/tareas/revisar";
-import type { Servicios } from "@/lib/tareas/envios";
+import { despachar, type Servicios } from "@/lib/tareas/envios";
 import { ahora, cliente, control, dominio, informe } from "./datos";
 
 function entorno(dominos = [dominio]) {
@@ -93,6 +93,142 @@ describe("Tareas con almacén, red y envío falsos", () => {
     expect((await servicios.almacen.leer()).alertas.at(-1)?.estado).toBe(
       "enviada",
     );
+  });
+
+  it("recupera un envío cortado al cumplirse diez minutos y reserva la misma clave una sola vez", async () => {
+    const servicios = entorno();
+    servicios.enviar.mockImplementationOnce(() => new Promise(() => {}));
+    const primeraCorrida = revisar({ ...servicios, consultar: consultaBien });
+    await vi.waitFor(() => expect(servicios.enviar).toHaveBeenCalledTimes(1));
+    servicios.vencer();
+    await primeraCorrida;
+    expect((await servicios.almacen.leer()).envios[0]).toMatchObject({
+      estado: "enviando",
+      ultimoIntentoEl: ahora,
+    });
+
+    servicios.cambiarFecha("2026-11-01T12:09:59Z");
+    await revisar({ ...servicios, consultar: consultaBien });
+    expect(servicios.enviar).toHaveBeenCalledTimes(1);
+    servicios.cambiarFecha("2026-11-01T12:10:00Z");
+    await Promise.all([
+      revisar({ ...servicios, consultar: consultaBien }),
+      revisar({ ...servicios, consultar: consultaBien }),
+    ]);
+    expect(servicios.enviar.mock.calls.map(([, clave]) => clave)).toEqual([
+      "bienvenida:dominio",
+      "bienvenida:dominio",
+    ]);
+    expect((await servicios.almacen.leer()).envios[0].estado).toBe("enviado");
+  });
+
+  it("ignora un resultado tardío de un intento anterior", async () => {
+    const servicios = entorno();
+    let rechazarPrimero: (error: Error) => void = () => {};
+    servicios.enviar.mockImplementationOnce(
+      () =>
+        new Promise((_, rechazar) => {
+          rechazarPrimero = rechazar;
+        }),
+    );
+    const corrida = revisar({ ...servicios, consultar: consultaBien });
+    await vi.waitFor(() => expect(servicios.enviar).toHaveBeenCalledTimes(1));
+    servicios.cambiarFecha("2026-11-01T12:10:00Z");
+    await despachar(servicios, new AbortController().signal);
+    rechazarPrimero(new Error("Respuesta tardía del canal"));
+    await corrida;
+    expect((await servicios.almacen.leer()).envios[0]).toMatchObject({
+      estado: "enviado",
+      erroresSeguidos: 0,
+    });
+  });
+
+  it("marca el quinto error como fallido y avisa a RAON una sola vez", async () => {
+    const servicios = entorno();
+    for (let intento = 0; intento < 5; intento++) {
+      servicios.enviar.mockRejectedValueOnce(
+        new Error("El canal rechazó el envío"),
+      );
+      servicios.cambiarFecha(`2026-11-01T12:0${intento}:00Z`);
+      await revisar({ ...servicios, consultar: consultaBien });
+      const { envios } = await servicios.almacen.leer();
+      expect(envios[0]).toMatchObject({
+        erroresSeguidos: intento + 1,
+        estado: intento < 4 ? "error" : "fallido",
+      });
+      expect(envios).toHaveLength(intento < 4 ? 1 : 2);
+    }
+    await revisar({ ...servicios, consultar: consultaBien });
+    expect(servicios.enviar.mock.calls.map(([, clave]) => clave)).toEqual([
+      ...Array<string>(5).fill("bienvenida:dominio"),
+      "fallido:bienvenida:dominio",
+    ]);
+    expect(servicios.enviar.mock.calls.at(-1)?.[0].para).toEqual([
+      "raon@raon.example",
+    ]);
+    expect((await servicios.almacen.leer()).envios[1]).toMatchObject({
+      tipo: "aviso_raon",
+      estado: "enviado",
+    });
+  });
+
+  it("recupera un informe en enviando dentro de la ventana mensual", async () => {
+    const servicios = entorno();
+    servicios.cambiarFecha("2026-12-01T11:00:00Z");
+    servicios.enviar.mockImplementationOnce(() => new Promise(() => {}));
+    const corrida = informeMensual(servicios);
+    await vi.waitFor(() => expect(servicios.enviar).toHaveBeenCalledTimes(1));
+    servicios.vencer();
+    await corrida;
+    servicios.cambiarFecha("2026-12-01T11:10:00Z");
+    await informeMensual(servicios);
+    expect(servicios.enviar.mock.calls.map(([, clave]) => clave)).toEqual([
+      "informe:cliente:2026-11",
+      "informe:cliente:2026-11",
+    ]);
+    expect((await servicios.almacen.leer()).envios[0].estado).toBe("enviado");
+  });
+
+  it("no reutiliza un ID de alerta después de borrar los datos de otro cliente", async () => {
+    const otroCliente = { ...cliente, id: "otro" };
+    const otroDominio = {
+      ...dominio,
+      id: "otro",
+      clienteId: otroCliente.id,
+      dominio: "otro.example",
+    };
+    const servicios = entorno([otroDominio, dominio]);
+    await servicios.almacen.actualizar(({ clientes }) =>
+      clientes.push(otroCliente),
+    );
+    await revisar({ ...servicios, consultar: consultaBien });
+    const inicial = await servicios.almacen.leer();
+    const alertaPrevia = inicial.alertas.find(
+      ({ dominioId }) => dominioId === dominio.id,
+    );
+    expect(alertaPrevia).toBeDefined();
+    await servicios.almacen.actualizar((datos) => {
+      datos.clientes = datos.clientes.filter(({ id }) => id !== otroCliente.id);
+      datos.dominios = datos.dominios.filter(({ id }) => id !== otroDominio.id);
+      datos.revisiones = datos.revisiones.filter(
+        ({ dominioId }) => dominioId !== otroDominio.id,
+      );
+      datos.alertas = datos.alertas.filter(
+        ({ dominioId }) => dominioId !== otroDominio.id,
+      );
+      datos.envios = datos.envios.filter(
+        ({ clienteId }) => clienteId !== otroCliente.id,
+      );
+    });
+    servicios.cambiarFecha("2026-11-02T12:00:00Z");
+    await revisar({
+      ...servicios,
+      consultar: async () => ({ tipo: "inexistente" }),
+    });
+    const { alertas, envios } = await servicios.almacen.leer();
+    expect(alertas).toHaveLength(2);
+    expect(alertas[1].id).not.toBe(alertaPrevia?.id);
+    expect(envios[1].clave).toBe(`alerta:${alertas[1].id}`);
   });
 
   it("avisa a RAON una vez tras tres fallos y una vez si el dominio desaparece", async () => {

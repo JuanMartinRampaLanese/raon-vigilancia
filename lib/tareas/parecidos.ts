@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { DatosAlmacen } from "@/lib/almacen";
 import type { Dominio } from "@/lib/modelo";
 import {
@@ -55,7 +56,7 @@ function guardar(
         ? " tiene una dirección IP publicada"
         : " aparece registrado";
     datos.alertas.push({
-      id: `parecido-${id}`,
+      id: randomUUID(),
       dominioId: dominio.id,
       tipo: "parecido_nuevo",
       parecido: candidato,

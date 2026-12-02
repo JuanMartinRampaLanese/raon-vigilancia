@@ -85,7 +85,9 @@ export interface Envio {
   canal: "email" | "whatsapp";
   para: string[];
   asunto: string;
-  estado: "enviando" | "enviado" | "error" | "en_espera";
+  estado: "enviando" | "enviado" | "error" | "en_espera" | "fallido";
+  ultimoIntentoEl?: string;
+  erroresSeguidos?: number;
   error?: string;
   idProveedor?: string;
   creadoEl: string;

@@ -3,7 +3,7 @@ import { evaluarParecidos } from "@/lib/parecidos/evaluar";
 import { generarVariantes, type Variante } from "@/lib/parecidos/generar";
 
 describe("Variantes y DNS", () => {
-  it.each(["raon.example", "estudio-perez.example"])(
+  it.each(["empresa.example", "estudio-perez.example"])(
     "cubre todas las técnicas a partir de %s",
     (dominio) => {
       const variantes = generarVariantes(dominio);
@@ -35,6 +35,21 @@ describe("Variantes y DNS", () => {
       }
     },
   );
+  it("omite la técnica de omisión para etiquetas de hasta cuatro caracteres", () => {
+    for (const dominio of ["r.example", "ron.example", "raon.example"]) {
+      const variantes = generarVariantes(dominio);
+      expect(variantes.some(({ tecnica }) => tecnica === "repeticion")).toBe(
+        true,
+      );
+      expect(variantes.some(({ tecnica }) => tecnica === "omision")).toBe(
+        false,
+      );
+    }
+    expect(generarVariantes("trigo.example")).toContainEqual({
+      candidato: "rigo.example",
+      tecnica: "omision",
+    });
+  });
   it("limita la salida a 300 y descarta entradas con etiquetas inválidas", () => {
     expect(generarVariantes("a".repeat(64) + ".example")).toEqual([]);
     expect(

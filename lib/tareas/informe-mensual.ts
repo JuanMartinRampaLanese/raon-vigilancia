@@ -2,7 +2,7 @@ import type { DatosAlmacen } from "@/lib/almacen";
 import { correoInforme, type ResumenDominio } from "@/lib/correos";
 import { horarioCliente, hoy, mesAnterior } from "@/lib/fechas";
 import type { Dominio } from "@/lib/modelo";
-import { despachar, encolar, type Servicios } from "./envios";
+import { despachar, encolar, envioDisponible, type Servicios } from "./envios";
 import { plazo } from "./plazo";
 
 function resumen(
@@ -24,7 +24,11 @@ function resumen(
         alerta.dominioId === dominio.id &&
         alerta.tipo !== "bienvenida" &&
         ["enviada", "confirmada", "registrada"].includes(alerta.estado) &&
-        enMes(alerta.enviadaEl ?? alerta.creadaEl),
+        enMes(
+          alerta.tipo === "parecido_nuevo"
+            ? alerta.creadaEl
+            : (alerta.enviadaEl ?? alerta.creadaEl),
+        ),
     ),
     parecidos: datos.parecidos
       .filter(({ dominioId }) => dominioId === dominio.id)
@@ -62,7 +66,7 @@ export async function informeMensual(servicios: Servicios) {
             envio.clienteId &&
             activos.has(envio.clienteId) &&
             envio.clave === `informe:${envio.clienteId}:${mes}` &&
-            (envio.estado === "en_espera" || envio.estado === "error"),
+            envioDisponible(envio, ahora),
         )
         .slice(0, 5);
       const claves = new Set(datos.envios.map(({ clave }) => clave));

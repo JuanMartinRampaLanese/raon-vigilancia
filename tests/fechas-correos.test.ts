@@ -1,12 +1,40 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import * as motor from "@/lib/chequeo";
-import { correoAlertas, sustituir } from "@/lib/correos";
+import { correoAlertas, correoInforme, sustituir } from "@/lib/correos";
 import { fechaCorta, horarioCliente, hoy, mesAnterior } from "@/lib/fechas";
 import type { Alerta } from "@/lib/modelo";
 import { ahora, cliente, control, dominio, informe } from "./datos";
 
 describe("Fechas y correo", () => {
+  it("cuenta cada fecha de Montevideo una sola vez en el informe mensual", () => {
+    const ultimo = informe([control("dmarc")]);
+    const revisiones = [
+      "2026-11-02T02:59:00Z",
+      "2026-11-02T03:00:00Z",
+      "2026-11-02T12:00:00Z",
+    ].map((fecha) => ({
+      id: fecha,
+      dominioId: dominio.id,
+      fecha,
+      general: ultimo.general,
+      informe: ultimo,
+    }));
+    const correo = correoInforme(
+      cliente,
+      "2026-11",
+      [{ dominio, ultimo, revisiones, alertas: [], parecidos: [] }],
+      {
+        desde: "envio@raon.example",
+        raon: "raon@raon.example",
+        chequeoUrl: "https://chequeo.example",
+      },
+    );
+    expect(correo.texto).toContain(
+      "En noviembre revisamos estudio.example durante 2 días. No hubo cambios y no hizo falta arreglar nada.",
+    );
+    expect(correo.texto).not.toContain("Dominios parecidos");
+  });
   it.each([
     ["10:59", false],
     ["11:00", true],

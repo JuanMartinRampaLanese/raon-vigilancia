@@ -9,6 +9,13 @@ describe("Noviembre de 2026", () => {
       "test-data/escenarios/noviembre.json",
     );
     expect(resultado.dias).toEqual(esperado);
+    expect(
+      resultado.datos.alertas.filter(({ tipo }) => tipo === "parecido_nuevo"),
+    ).toHaveLength(2);
+    for (const { id } of resultado.datos.alertas)
+      expect(id).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+      );
     const informes = resultado.correos.filter(({ clave }) =>
       clave.startsWith("informe:"),
     );

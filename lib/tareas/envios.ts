@@ -1,6 +1,7 @@
 import type { Almacen, DatosAlmacen, EnvioPendiente } from "@/lib/almacen";
 import {
   avisoRaon,
+  avisoEnvioFallido,
   bienvenida,
   correoAlertas,
   type ConfigCorreo,
@@ -8,8 +9,21 @@ import {
   type DetalleAlerta,
 } from "@/lib/correos";
 import { horarioCliente } from "@/lib/fechas";
-import type { Cliente } from "@/lib/modelo";
+import type { Cliente, Envio } from "@/lib/modelo";
 import type { Reloj } from "./plazo";
+
+const VENCE_INTENTO_MS = 10 * 60_000;
+const MAX_ERRORES = 5;
+const PREFIJO_AVISO_FALLIDO = "fallido:";
+
+export function envioDisponible(envio: Envio, ahora: Date) {
+  if (envio.estado === "en_espera" || envio.estado === "error") return true;
+  return (
+    envio.estado === "enviando" &&
+    ahora.getTime() - Date.parse(envio.ultimoIntentoEl ?? envio.creadoEl) >=
+      VENCE_INTENTO_MS
+  );
+}
 
 export interface CanalCorreo {
   // El canal usa la misma clave al reintentar una entrega cuyo resultado quedó incierto.
@@ -146,61 +160,91 @@ async function entregar(
 }
 
 export async function despachar(
-  { almacen, canal, reloj }: Servicios,
+  { almacen, canal, reloj, correo }: Servicios,
   signal: AbortSignal,
   informes?: readonly string[],
 ) {
-  const { envios } = await almacen.leer();
-  for (const envio of envios) {
+  const inicio = reloj.ahora();
+  const claves = informes
+    ? [...informes]
+    : (await almacen.leer()).envios
+        .filter(
+          (envio) =>
+            envio.tipo !== "informe_mensual" && envioDisponible(envio, inicio),
+        )
+        .map(({ clave }) => clave);
+  for (const clave of claves) {
     if (signal.aborted) break;
-    if (
-      informes
-        ? !informes.includes(envio.clave)
-        : envio.tipo === "informe_mensual"
-    )
-      continue;
-    if (envio.estado !== "en_espera" && envio.estado !== "error") continue;
-    const reservado = await almacen.actualizar((datos) => {
-      const actual = datos.envios.find(({ clave }) => clave === envio.clave);
-      if (
-        !actual ||
-        signal.aborted ||
-        (actual.estado !== "en_espera" && actual.estado !== "error")
-      )
-        return false;
+    const envio = await almacen.actualizar((datos) => {
+      const actual = datos.envios.find((envio) => envio.clave === clave);
+      const ahora = reloj.ahora();
+      if (!actual || signal.aborted || !envioDisponible(actual, ahora)) return;
       if (
         !datos.clientes.some(
           (cliente) => cliente.id === actual.clienteId && cliente.activo,
         )
       )
-        return false;
-      if (actual.paraCliente && !horarioCliente(reloj.ahora())) return false;
+        return;
+      if (actual.paraCliente && !horarioCliente(ahora)) return;
       actual.estado = "enviando";
-      return true;
+      actual.ultimoIntentoEl = ahora.toISOString();
+      return actual;
     });
-    if (!reservado) continue;
+    if (!envio) continue;
+
+    let resultado: { ok: true; id?: string } | { ok: false };
     try {
-      const id = await entregar(canal, envio, signal);
-      await almacen.actualizar((datos) => {
-        const actual = datos.envios.find(({ clave }) => clave === envio.clave);
-        if (!actual) return;
+      resultado = { ok: true, id: await entregar(canal, envio, signal) };
+    } catch {
+      // El proveedor pudo haber recibido el pedido antes del corte.
+      if (signal.aborted) break;
+      resultado = { ok: false };
+    }
+    const aviso = await almacen.actualizar((datos) => {
+      const actual = datos.envios.find((envio) => envio.clave === clave);
+      // Una respuesta tardía no modifica la reserva de otro intento.
+      if (
+        actual?.estado !== "enviando" ||
+        actual.ultimoIntentoEl !== envio.ultimoIntentoEl
+      )
+        return;
+      const ahora = reloj.ahora().toISOString();
+      if (resultado.ok) {
         actual.estado = "enviado";
-        actual.idProveedor = id;
+        actual.idProveedor = resultado.id;
+        actual.erroresSeguidos = 0;
         delete actual.error;
-        const ahora = reloj.ahora().toISOString();
         for (const alerta of datos.alertas) {
           if (!actual.alertas.includes(alerta.id)) continue;
           alerta.estado = "enviada";
           alerta.enviadaEl = ahora;
         }
+        return;
+      }
+
+      actual.erroresSeguidos = (actual.erroresSeguidos ?? 0) + 1;
+      actual.estado =
+        actual.erroresSeguidos >= MAX_ERRORES ? "fallido" : "error";
+      actual.error = "El canal de correo informó un error.";
+      // El aviso también tiene reintentos, pero su falla no genera otro aviso.
+      if (
+        actual.estado !== "fallido" ||
+        clave.startsWith(PREFIJO_AVISO_FALLIDO)
+      )
+        return;
+      const cliente = datos.clientes.find(({ id }) => id === actual.clienteId);
+      if (!cliente) return;
+      const claveAviso = PREFIJO_AVISO_FALLIDO + clave;
+      encolar(datos, {
+        clave: claveAviso,
+        cliente,
+        tipo: "aviso_raon",
+        correo: avisoEnvioFallido(cliente, clave, correo),
+        ahora,
+        paraCliente: false,
       });
-    } catch {
-      await almacen.actualizar((datos) => {
-        const actual = datos.envios.find(({ clave }) => clave === envio.clave);
-        if (!actual) return;
-        actual.estado = "error";
-        actual.error = "El canal de correo informó un error.";
-      });
-    }
+      return claveAviso;
+    });
+    if (aviso && !claves.includes(aviso)) claves.push(aviso);
   }
 }

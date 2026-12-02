@@ -1,6 +1,6 @@
 Hola, Nicolás Silva.
 
-En noviembre revisamos inmuebles.example 31 veces. Cambios: 0. Arreglos y renovaciones: 1.
+En noviembre revisamos inmuebles.example durante 30 días. No hubo cambios y se arregló 1.
 Estado actual: ✓ Bien.
 Quién puede mandar mails con tu dominio (SPF): ✓ Bien
 Firma de tus mails (DKIM): ✓ Bien

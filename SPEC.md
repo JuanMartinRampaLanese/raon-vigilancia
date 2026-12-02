@@ -147,7 +147,9 @@ interface Envio {
   canal: 'email' | 'whatsapp';
   para: string[];
   asunto: string;
-  estado: 'enviando' | 'enviado' | 'error' | 'en_espera';
+  estado: 'enviando' | 'enviado' | 'error' | 'en_espera' | 'fallido';
+  ultimoIntentoEl?: string;          // ISO de la reserva del envío
+  erroresSeguidos?: number;
   error?: string;
   idProveedor?: string;
   creadoEl: string;
@@ -231,9 +233,9 @@ Mensajes (`mensaje`) en español simple, armados con el `titulo` del control y l
 ## 11. Informe mensual (`lib/tareas/informe-mensual.ts`)
 - Corre cada hora; entre los días **1 y 3** de cada mes, desde las 08:00 de Montevideo, manda el informe del **mes anterior** a los clientes que todavía no lo recibieron (clave `informe:<clienteId>:<AAAA-MM>`), de a 5 por corrida.
 - Contenido, por cliente:
-  1. Resumen en una línea: «En noviembre revisamos estudio.com.uy 30 veces. Hubo 2 cambios y se arregló 1.»
+  1. Resumen en una línea: «En noviembre revisamos estudio.com.uy durante 30 días. Hubo 2 cambios para revisar y una mejora.» Se cuentan días, no revisiones. Cambios para revisar = alertas de empeoró y de cambio del mes (los parecidos no cuentan: tienen su bloque). Mejoras = mejoró y certificado renovado. Frases: 0 y 0 → «No hubo cambios.»; 0 y m → «No hubo cambios para revisar y hubo una mejora.» / «…y hubo 2 mejoras.»; c y 0 → «Hubo un cambio para revisar.» / «Hubo 3 cambios para revisar.» (sin nombrar las mejoras); c y m → «Hubo 2 cambios para revisar y una mejora.». Uno se escribe con letra («un», «una»); de 2 en adelante, con número.
   2. Por dominio: estado actual (semáforo en texto con los 7 controles), vencimiento del certificado, «Lo que arreglaría este mes» (prioridades del último informe).
-  3. Lo que pasó en el mes: alertas enviadas, cambios, mejoras, certificado renovado, parecidos nuevos y caídos. En el primer informe, los parecidos que ya existían.
+  3. Lo que pasó en el mes: alertas enviadas, cambios, mejoras y certificado renovado. Después, el bloque «Dominios parecidos»: nuevos, los que ya existían (solo los de la línea base detectados en el mes del informe, o sea en el primer informe del dominio) y los que dejaron de aparecer.
   4. Enlace al informe público de cada dominio y el mismo cierre que las alertas.
 - Un cliente que se dio de alta en el mes recibe el informe igual, con los días que se vigiló.
 - Botón en el panel: «Mandar el informe de este mes ahora» (con vista previa).
@@ -346,10 +348,13 @@ En español:
 - [x] CLI `npm run simular -- --escenario test-data/escenarios/noviembre.json` (imprime día por día alertas y mails) y `npm run parecidos -- empresa.com.uy [--sin-red]`
 
 #### Correcciones de la revisión (2026-12-02)
-- [ ] Envíos atascados en `enviando` (la función se cortó a mitad del envío): pasados 10 minutos se reintentan con la misma clave; después de 5 errores seguidos pasan a `fallido` (estado nuevo de `Envio`) con aviso a RAON (sección 10). Tests con reloj falso
-- [ ] Ids de alerta con `crypto.randomUUID()`, no con la cantidad de alertas (si se borra un cliente, el contador puede repetir un id y con él la clave del envío)
-- [ ] Informe mensual (sección 11): contar **días** revisados, no revisiones (las segundas revisiones no suman; hoy dice «31 veces» en noviembre); resumen en una frase natural («Hubo 3 cambios y no hizo falta arreglar nada», «Hubo 2 cambios y se arregló 1»); los dominios parecidos en su propio bloque, en este orden: nuevos, los que ya existían y los que dejaron de aparecer. Actualizar a mano los tres `esperado/informe-2026-11-*.txt`
-- [ ] Parecidos (sección 9): si la etiqueta tiene 4 letras o menos, no generar `omision` (salen nombres de 3 letras como `ron.com` o `ran.uy`, que ya existen y no tienen relación). Test con `raon.uy`
+- [x] Envíos atascados en `enviando` (la función se cortó a mitad del envío): pasados 10 minutos se reintentan con la misma clave; después de 5 errores seguidos pasan a `fallido` (estado nuevo de `Envio`) con aviso a RAON (sección 10). Tests con reloj falso
+- [x] Ids de alerta con `crypto.randomUUID()`, no con la cantidad de alertas (si se borra un cliente, el contador puede repetir un id y con él la clave del envío)
+- [x] Informe mensual (sección 11): contar **días** revisados, no revisiones (las segundas revisiones no suman; hoy dice «31 veces» en noviembre); resumen en una frase natural (ver la segunda vuelta); los dominios parecidos en su propio bloque, en este orden: nuevos, los que ya existían y los que dejaron de aparecer. Actualizar a mano los tres `esperado/informe-2026-11-*.txt`
+- [x] Parecidos (sección 9): si la etiqueta tiene 4 letras o menos, no generar `omision` (salen nombres de 3 letras como `ron.com` o `ran.uy`, que ya existen y no tienen relación). Test con `raon.uy`
+
+#### Correcciones de la revisión (2026-12-02, segunda vuelta)
+- [ ] Informe mensual (sección 11, puntos 1 y 3): la frase del resumen sigue la tabla de la sección 11. Hoy dice «Hubo 3 cambios y no hizo falta arreglar nada» con el DMARC en ⚠ Revisar, y cuenta el parecido nuevo como cambio. «Ya existían» solo en el primer informe del dominio (hoy se repetiría todos los meses). Esperados de noviembre: estudio.example «Hubo 2 cambios para revisar.», nomina.example «Hubo un cambio para revisar.», inmuebles.example «No hubo cambios para revisar y hubo una mejora.», clinica.example «Hubo un cambio para revisar y una mejora.», turnos.example «Hubo 2 cambios para revisar y una mejora.». Actualizar a mano los tres `esperado/informe-2026-11-*.txt`. Tests: la frase con los cuatro casos de la tabla (con uno y con varios) y un informe de diciembre que no repite los parecidos que ya existían
 
 ### Fase 2 — Panel y demo (sin backend)
 - [ ] Landing con «Ver la demo»
@@ -401,3 +406,9 @@ En español:
 - **Hecho.** Preparé Next.js, TypeScript estricto, Tailwind, shadcn/ui y los flujos de CI, Gitleaks, CodeQL y Dependabot. Sincronicé el motor desde `e10a0cc8968b2396267c1f3d7dd6206a30dc509e`. Implementé decisiones de vigilancia, verificación de parecidos por DNS, correos en texto y HTML, tareas inyectables, almacén en memoria y los dos comandos de consola. Escribí a mano los esperados de cada día y de los tres informes. Pasaron lint, typecheck, los 27 tests sin internet, build y format:check.
 - **Decisiones.** El primer intento de sincronización falló porque el repo todavía no tenía `package.json`. Agregué el script y volví a correrlo. Registra el commit de Git y puede leer la referencia local si el entorno impide usar `git -C`. La simulación acepta dominios reservados `.example` para alimentar el motor con datos crudos sin resolverlos. Si la web sigue existiendo y falla HTTPS, se conserva la referencia de los controles que dependen de HTTPS hasta volver a medirlos. Los envíos agrupados se reintentan con la clave original. Gitleaks usa el contenedor oficial fijado por digest para que el flujo no dependa de una licencia de la acción.
 - **Probar a mano.** Corré `npm run simular -- --escenario test-data/escenarios/noviembre.json`. Mirá el único mail agrupado del día 5, la alerta de HTTPS descartada del día 8 y la alerta del día 11 que sale a las 08:00 del día 12. Al final tienen que aparecer los tres informes. Corré `npm run parecidos -- empresa.com.uy --sin-red` y verificá que el listado se pueda imprimir sin DNS. Los flujos de GitHub se validan al publicar la rama en un repo remoto.
+
+### Fase 1 — Correcciones de la revisión — 2026-12-02
+
+- **Hecho.** Agregué la recuperación de envíos atascados a los 10 minutos y el estado `fallido` con aviso a RAON tras 5 errores. Las alertas de revisión y de parecidos usan UUID. El informe cuenta fechas distintas de Montevideo y muestra un resumen en lenguaje natural y un bloque de parecidos ordenado por nuevos, existentes y caídos. Actualicé a mano los tres textos esperados. Las etiquetas de hasta cuatro caracteres quedan sin variantes por omisión.
+- **Decisiones.** Un corte deja el intento en `enviando` porque el resultado del proveedor es incierto. Solo un error confirmado del canal cuenta hacia el límite de cinco. Cada reintento conserva la clave original, y una respuesta tardía solo se aplica a su propia reserva. Los parecidos nuevos se cuentan en el mes en que se detectaron. El test de la etiqueta corta usa `raon.example` para seguir la regla de datos inventados.
+- **Probar a mano.** Corré `npm run simular -- --escenario test-data/escenarios/noviembre.json` y verificá que los cinco dominios muestren 30 días y que el informe del estudio liste los parecidos en el orden indicado. Corré `npm run parecidos -- raon.uy --sin-red` y revisá que no se liste la técnica `omision`. Para reproducir el corte, el reintento y el aviso a RAON con el reloj falso, corré `npm test -- tests/tareas.test.ts`.
