@@ -28,7 +28,7 @@ Pymes con dominio propio que ya pasaron por la revisión gratis o por el chequeo
 - Zod, Vitest
 - **Motor del chequeo copiado** desde `../raon-chequeo-dominio/lib` a `lib/chequeo/` con `npm run sync:chequeo` (sección 5). Trae `tldts` e `ipaddr.js` como dependencias.
 - Supabase (Auth por enlace mágico + Postgres) — **desde la Fase 3**; sin variables de Supabase la app funciona en modo demo
-- Resend para mail (Fase 3); WhatsApp Cloud API de Meta (Fase 4, opcional)
+- Resend para mail (Fase 3); WhatsApp Cloud API de Meta (roadmap: cuando un cliente con abono lo pida)
 - **Producción en Netlify** (Next.js + funciones programadas en `netlify/functions/`). **Demo en Vercel** con `NEXT_PUBLIC_DEMO_MODE=true`.
 
 ## 4. Estructura de carpetas
@@ -281,7 +281,7 @@ Mensajes (`mensaje`) en español simple, armados con el `titulo` del control y l
 - «Revisar ahora» del panel ejecuta la misma `revisar` para un solo dominio, desde una acción del servidor.
 - La hora de Montevideo se calcula siempre en `America/Montevideo`, nunca con la hora del servidor.
 
-## 16. WhatsApp (Fase 4, opcional)
+## 16. WhatsApp (roadmap, fuera de la Fase 4)
 - Solo si `WHATSAPP_ENABLED=true` y el cliente dio consentimiento. WhatsApp Cloud API de Meta con **plantillas aprobadas** (categoría Utilidad): `vigilancia_alerta` (dominio, qué pasó, enlace) y `vigilancia_informe` (mes, resumen, enlace).
 - El README trae los textos sugeridos de cada plantilla para registrarlas en Meta.
 - Webhook con verificación (`hub.verify_token`) y **firma `X-Hub-Signature-256`** validada en tiempo constante. `BAJA` o `STOP` → quita el consentimiento y confirma.
@@ -320,14 +320,14 @@ En `test-data/`, todo inventado y con dominios `.example`. Fecha de referencia: 
 ## 20. README (portfolio)
 En español:
 1. Título + una línea: «Vigilamos tu dominio todos los días y te avisamos solo cuando algo cambia.»
-2. Badge de CI, GIF o captura (marcador `docs/demo.gif`) y enlace a la demo (marcador).
+2. Badge de CI, el GIF `docs/demo.gif` (lo genera RAON; si todavía no está, dejá la referencia igual) y el enlace a la demo: https://raon-vigilancia.vercel.app.
 3. **El problema** (3 viñetas) y **qué hace** (6 viñetas).
 4. **Cómo funciona:** diagrama Mermaid de la corrida diaria (tarea → motor → decidir → confirmar → avisar) y otro de la confirmación en dos pasos.
 5. **Decisiones técnicas:** motor compartido con el chequeo, decisión pura y testeada, referencia por control, confirmación en dos pasos, idempotencia en la base, horario de envío, corridas cortas para el límite de 30 s.
 6. **Seguridad y uso responsable** (sección 17).
 7. **Correr localmente**, **simular un mes** con la consola y **sincronizar el motor**.
 8. Roadmap (sección 22).
-9. Autor: **RAON** — Juan Martín Rampa Lanese (JuanMa), con marcadores para web, LinkedIn y contacto.
+9. Autor: **RAON** — Juan Martín Rampa Lanese (JuanMa) · [contacto@raon.uy](mailto:contacto@raon.uy) · [WhatsApp](https://wa.me/59891203644) · [LinkedIn](https://www.linkedin.com/in/juanmartinrampa). Mencionar también el chequeo de dominio (https://raon-chequeo-dominio.vercel.app), que es el motor que usa la vigilancia.
 10. Licencia: «© 2026 RAON. Todos los derechos reservados. El código se publica para mostrar el trabajo; para usarlo en tu negocio, contactanos.» (sin archivo de licencia open source).
 
 ---
@@ -386,10 +386,9 @@ En español:
 - [x] Tests de RLS (pgTAP) o guía de prueba manual en el README
 - [x] Instrucciones de deploy en Netlify en el README (variables, Supabase, Resend)
 
-### Fase 4 — WhatsApp y pulido de portfolio
-- [ ] Canal WhatsApp detrás de `WHATSAPP_ENABLED` con plantillas y consentimiento (sección 16)
-- [ ] Webhook con verificación y firma, y baja por `BAJA`/`STOP`
-- [ ] README final completo (sección 20) con los diagramas Mermaid
+### Fase 4 — Pulido de portfolio (sin WhatsApp)
+- [ ] README final completo (sección 20) con los diagramas Mermaid, el enlace a la demo, la sección de producción en Netlify (incluido `SECRETS_SCAN_OMIT_KEYS` y el SMTP de Resend en Supabase Auth, que ya hacen falta) y el autor con contactos
+- [ ] Mails en HTML con `<html lang="es">` y `<meta charset="utf-8">`: Gmail hoy muestra «Parece que este mensaje está en inglés» en la bienvenida real de raon.uy (03/12/2026)
 
 ## 22. Fuera de alcance (roadmap)
 - Contraseñas filtradas del dominio (Have I Been Pwned exige verificar la propiedad del dominio y una clave paga).
@@ -398,6 +397,7 @@ En español:
 - Panel para el cliente con su propio acceso.
 - Productos 4 a 6 (baja de empleados, verificación de backups, vigilancia de cuentas) como módulos de esta app.
 - Cobro automático del abono.
+- Canal WhatsApp (sección 16): plantillas aprobadas por Meta, webhook con firma y baja por `BAJA`/`STOP`. Se hace cuando un cliente con abono lo pida.
 
 ## 23. Registro de avances
 <!-- Codex: agregá una entrada por fase. Formato:
