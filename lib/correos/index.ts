@@ -67,7 +67,7 @@ function correo(
   conCopia = false,
 ): Correo {
   const cco = conCopia && !para.includes(config.raon) ? [config.raon] : [];
-  const html = lineas
+  const cuerpoHtml = lineas
     .map((linea) =>
       /^https?:\/\//.test(linea)
         ? `<p><a href="${escapar(linea)}">${escapar(linea)}</a></p>`
@@ -84,7 +84,15 @@ function correo(
     cco: config.emailPrueba ? [] : cco,
     asunto: (config.emailPrueba ? `[PRUEBA → ${originales}] ` : "") + asunto,
     texto: lineas.join("\n"),
-    html,
+    html: [
+      "<!doctype html>",
+      '<html lang="es">',
+      '<head><meta charset="utf-8"></head>',
+      "<body>",
+      cuerpoHtml,
+      "</body>",
+      "</html>",
+    ].join("\n"),
   };
 }
 

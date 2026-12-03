@@ -50,7 +50,7 @@ lib/
   correos/                  plantillas de alerta, bienvenida e informe mensual
   fechas/                   hoy y hora en Montevideo, mes anterior
   almacen/                  interfaz Almacen + local (demo) y Supabase
-  envio/                    Resend (y WhatsApp en Fase 4) con MODO_PRUEBA
+  envio/                    Resend con MODO_PRUEBA
   tareas/                   lo que corre cada función programada, testeable
 netlify/functions/          revisar, parecidos, informe-mensual (Fase 3)
 scripts/
@@ -77,7 +77,7 @@ interface Cliente {
   nombre: string;                    // "Estudio Pérez & Asociados"
   contacto: string;                  // nombre de la persona
   emailsAviso: string[];             // 1 a 3
-  telefono?: string;                 // para la Fase 4
+  telefono?: string;                 // contacto y futuro canal WhatsApp
   whatsappConsentimiento: boolean;
   activo: boolean;
   altaEl: string;                    // 'AAAA-MM-DD'
@@ -263,7 +263,7 @@ Mensajes (`mensaje`) en español simple, armados con el `titulo` del control y l
 - `lib/almacen/` con una interfaz única para los dos modos.
 
 ### Variables de entorno (todas en `.env.example` con valores falsos)
-`NEXT_PUBLIC_DEMO_MODE`, `URL_APP` (URL canónica para los enlaces de acceso), `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (solo servidor), `RESEND_API_KEY`, `EMAIL_FROM` (`vigilancia@raon.uy`), `EMAIL_RAON` (`contacto@raon.uy`), `MODO_PRUEBA`, `EMAIL_PRUEBA`, `CHEQUEO_URL_PUBLICA` (`https://raon-chequeo-dominio.vercel.app`), `DOMINIOS_POR_CORRIDA` (4), `NEXT_PUBLIC_WHATSAPP` (botón de contacto en los mails), y en la Fase 4 `WHATSAPP_ENABLED`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`.
+`NEXT_PUBLIC_DEMO_MODE`, `URL_APP` (URL canónica para los enlaces de acceso), `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (solo servidor), `RESEND_API_KEY`, `EMAIL_FROM` (`vigilancia@raon.uy`), `EMAIL_RAON` (`contacto@raon.uy`), `MODO_PRUEBA`, `EMAIL_PRUEBA`, `CHEQUEO_URL_PUBLICA` (`https://raon-chequeo-dominio.vercel.app`), `DOMINIOS_POR_CORRIDA` (4), `NEXT_PUBLIC_WHATSAPP` (botón de contacto en los mails), y para el canal del roadmap `WHATSAPP_ENABLED`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`.
 
 ## 14. Supabase (Fase 3)
 - **Requisito antes de empezar:** el plan gratis permite 2 proyectos activos. Pausá el proyecto de Supabase de cobranza o el de conciliación (sus demos no lo usan) y creá el proyecto `raon-seguridad` en la organización RAON. Los productos 4 a 6 van a usar este mismo proyecto.
@@ -283,7 +283,7 @@ Mensajes (`mensaje`) en español simple, armados con el `titulo` del control y l
 
 ## 16. WhatsApp (roadmap, fuera de la Fase 4)
 - Solo si `WHATSAPP_ENABLED=true` y el cliente dio consentimiento. WhatsApp Cloud API de Meta con **plantillas aprobadas** (categoría Utilidad): `vigilancia_alerta` (dominio, qué pasó, enlace) y `vigilancia_informe` (mes, resumen, enlace).
-- El README trae los textos sugeridos de cada plantilla para registrarlas en Meta.
+- Cuando se implemente el canal, documentar en el README los textos de las plantillas para registrarlas en Meta.
 - Webhook con verificación (`hub.verify_token`) y **firma `X-Hub-Signature-256`** validada en tiempo constante. `BAJA` o `STOP` → quita el consentimiento y confirma.
 - Mismas reglas de horario, agrupado, idempotencia y `MODO_PRUEBA` que el mail.
 
@@ -387,8 +387,8 @@ En español:
 - [x] Instrucciones de deploy en Netlify en el README (variables, Supabase, Resend)
 
 ### Fase 4 — Pulido de portfolio (sin WhatsApp)
-- [ ] README final completo (sección 20) con los diagramas Mermaid, el enlace a la demo, la sección de producción en Netlify (incluido `SECRETS_SCAN_OMIT_KEYS` y el SMTP de Resend en Supabase Auth, que ya hacen falta) y el autor con contactos
-- [ ] Mails en HTML con `<html lang="es">` y `<meta charset="utf-8">`: Gmail hoy muestra «Parece que este mensaje está en inglés» en la bienvenida real de raon.uy (03/12/2026)
+- [x] README final completo (sección 20) con los diagramas Mermaid, el enlace a la demo, la sección de producción en Netlify (incluido `SECRETS_SCAN_OMIT_KEYS` y el SMTP de Resend en Supabase Auth, que ya hacen falta) y el autor con contactos
+- [x] Mails en HTML con `<html lang="es">` y `<meta charset="utf-8">`: Gmail hoy muestra «Parece que este mensaje está en inglés» en la bienvenida real de raon.uy (03/12/2026)
 
 ## 22. Fuera de alcance (roadmap)
 - Contraseñas filtradas del dominio (Have I Been Pwned exige verificar la propiedad del dominio y una clave paga).
@@ -442,3 +442,9 @@ En español:
 - **Hecho.** Escribí la migración con tablas, RLS, índices únicos y cascadas. Integré el acceso por enlace mágico, el almacén de Supabase, Resend y las tres funciones programadas de Netlify. El panel permite revisar un dominio y confirmar el envío del informe del mes después de ver la vista previa. Agregué retención diaria, registro de corridas y la guía de despliegue. Verifiqué la migración en PostgreSQL local y usé dobles de Auth, envío y reloj en las pruebas. El proyecto remoto queda pendiente de tu revisión y aplicación manual de SQL.
 - **Decisiones.** El panel lee con el token de sesión y RLS. Las acciones y las funciones usan la clave de servicio en el servidor. La lista de administradores se administra con un rol propietario. El almacén guarda cambios atómicos con control de versión, y Resend usa la clave del envío en cada intento. Cuando vence la vigencia de esa clave, el envío queda fallido para revisión de RAON. La corrida corta la red antes de la persistencia y deja margen para guardar el avance y el cierre. Un informe manual fuera de horario queda en la cola con la misma clave que usaría el informe programado.
 - **Probar a mano.** Revisá y aplicá la migración en raon-seguridad. Configurá Auth, el remitente verificado de Resend y las variables de Netlify según el README. Probá un enlace autorizado y un correo fuera de la lista. Con MODO_PRUEBA=true, revisá un dominio propio autorizado, confirmá un informe desde su vista previa y verificá el destinatario de prueba, el horario, la clave única y la última corrida en Configuración.
+
+### Fase 4 — 2026-12-03
+
+- **Hecho.** Completé el README de portfolio con el badge del workflow CI, el enlace a la demo, la referencia a `docs/demo.gif`, dos diagramas Mermaid, las decisiones técnicas y los contactos de RAON. Documenté las exclusiones de variables públicas de Netlify y el SMTP de Resend para Supabase Auth. El generador común de mails ahora produce un documento HTML con `lang="es"` y `charset="utf-8"`. Un test verifica las cinco plantillas.
+- **Decisiones.** El badge apunta al workflow de `main` y la referencia al GIF queda preparada para cuando agregues el archivo. La declaración de idioma y codificación se aplica al generar correos nuevos. Los cuerpos ya guardados en la cola conservan el contenido asociado a su clave de idempotencia. El canal de WhatsApp sigue en el roadmap.
+- **Probar a mano.** Revisá en GitHub que se rendericen ambos diagramas y que aparezca el GIF después de subirlo. Con `MODO_PRUEBA=true`, generá una bienvenida nueva para el buzón de prueba. En Gmail, verificá el idioma y los acentos, y usá «Mostrar original» para comprobar las declaraciones en la parte HTML.

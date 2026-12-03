@@ -1,12 +1,58 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import * as motor from "@/lib/chequeo";
-import { correoAlertas, correoInforme, sustituir } from "@/lib/correos";
+import {
+  avisoEnvioFallido,
+  avisoRaon,
+  bienvenida,
+  correoAlertas,
+  correoInforme,
+  sustituir,
+} from "@/lib/correos";
 import { fechaCorta, horarioCliente, hoy, mesAnterior } from "@/lib/fechas";
 import type { Alerta } from "@/lib/modelo";
 import { ahora, cliente, control, dominio, informe } from "./datos";
 
 describe("Fechas y correo", () => {
+  it("declara español y UTF-8 en el documento HTML de cada plantilla", () => {
+    const config = {
+      desde: "aviso@raon.example",
+      raon: "raon@raon.example",
+      chequeoUrl: "https://chequeo.example",
+    };
+    const alerta: Alerta = {
+      id: "alerta",
+      dominioId: dominio.id,
+      tipo: "empeoro",
+      control: "dmarc",
+      mensaje: "Cambió la configuración.",
+      destino: "cliente",
+      estado: "confirmada",
+      creadaEl: ahora,
+    };
+    const ultimo = informe([control("dmarc", "riesgo")]);
+    const detalle = { alerta, dominio, informe: ultimo };
+    const correos = [
+      bienvenida(cliente, detalle, config),
+      correoAlertas(cliente, [detalle], config),
+      avisoRaon(cliente, detalle, config),
+      avisoEnvioFallido(cliente, "alerta:envio", config),
+      correoInforme(
+        cliente,
+        "2026-11",
+        [{ dominio, ultimo, revisiones: [], alertas: [alerta], parecidos: [] }],
+        config,
+      ),
+    ];
+    for (const { html, texto } of correos) {
+      const [, cuerpo] =
+        html.match(
+          /^<!doctype html>\n<html lang="es">\n<head><meta charset="utf-8"><\/head>\n<body>\n([\s\S]*)\n<\/body>\n<\/html>$/,
+        ) ?? [];
+      expect(cuerpo).toBeDefined();
+      expect(cuerpo).toContain(`<p>${texto.split("\n")[0]}</p>`);
+    }
+  });
   it.each([
     [0, 0, "No hubo cambios."],
     [0, 1, "No hubo cambios para revisar y hubo una mejora."],
